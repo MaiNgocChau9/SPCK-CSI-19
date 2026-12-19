@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 data/feedback.csv
 .streamlit/secrets.toml
+.env
+.env.local
 models/*.joblib
-models/*.zip
 .agents/
