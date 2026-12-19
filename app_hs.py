@@ -1,4 +1,18 @@
-"""Student Streamlit app: analyze and anonymously submit one feedback."""
+# Giao diện học sinh: viết phản hồi -> xem hệ thống đọc các ý -> chủ động gửi ẩn danh.
+#
+# Luồng sử dụng:
+#   1. Học sinh chọn ngày học của buổi và nhập phản hồi (không thu tên, không
+#      có ô đăng nhập/định danh).
+#   2. Bấm "Phân tích phản hồi": gọi predict_opinions() để tách câu thành từng
+#      ý và gắn nhãn cảm xúc / khía cạnh. Kết quả chỉ hiện để học sinh kiểm tra,
+#      CHƯA ghi vào data/feedback.csv.
+#   3. Khi bấm "Gửi phản hồi ẩn danh", save_feedback() mới lưu các ý vào CSV.
+#      Nội dung hoặc ngày học thay đổi thì kết quả phân tích cũ bị bỏ để tránh
+#      gửi nhầm.
+#
+# Học từ Buoi_7/streamlit_chat.py (bố cục một trang Streamlit) và
+# Buoi_9/EduFeedback/app.py (trang học sinh: kết quả phân tích hiện cạnh ô
+# nhập, chỉ ghi dữ liệu sau khi học sinh xác nhận gửi).
 
 from datetime import date
 import uuid
@@ -16,6 +30,8 @@ from app_utils import (
     ui_sentiment_label,
 )
 
+# --- Hằng số giao diện -------------------------------------------------------
+# Thứ tự theo date.weekday(): Thứ Hai = 0 ... Chủ Nhật = 6.
 _WEEKDAYS_VI = [
     "Thứ Hai",
     "Thứ Ba",
@@ -26,6 +42,7 @@ _WEEKDAYS_VI = [
     "Chủ Nhật",
 ]
 
+# --- Cấu hình trang và CSS dùng chung ---------------------------------------
 st.set_page_config(
     page_title="Gửi phản hồi",
     page_icon=":material/school:",
@@ -37,6 +54,7 @@ apply_app_styles()
 
 @st.cache_resource
 def cached_models():
+    """Nạp 2 model một lần cho cả phiên, tránh đọc lại file .joblib mỗi rerun."""
     return load_models()
 
 
@@ -83,6 +101,7 @@ def show_analysis_detail(opinions: list[dict], session_date: str) -> None:
         st.rerun()
 
 
+# --- Phần giới thiệu 3 bước --------------------------------------------------
 st.markdown(
     '<p class="app-title">Gửi phản hồi cho giáo viên</p>'
     '<p class="app-meta">Ẩn danh · Giáo viên chỉ đọc nội dung ý kiến, '
@@ -106,6 +125,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# --- Bước 1: chọn ngày học và nhập phản hồi ---------------------------------
 with st.form("feedback_form", clear_on_submit=False):
     chosen_date = st.date_input(
         "Ngày học của buổi này",
@@ -131,6 +151,7 @@ with st.form("feedback_form", clear_on_submit=False):
         "Phân tích phản hồi", type="primary", width="stretch"
     )
 
+# Bấm phân tích: chỉ tạo kết quả tạm trong session_state, chưa ghi CSV.
 if analyze_clicked:
     if not feedback_text.strip():
         st.error("Hãy nhập nội dung phản hồi trước khi phân tích.")
@@ -145,6 +166,8 @@ if analyze_clicked:
         except ValueError as error:
             st.error(str(error))
         else:
+            # Mỗi lần phân tích tạo token riêng cho lần gửi này; save_feedback
+            # dùng token để tránh ghi trùng cùng một lần gửi.
             st.session_state["student_analysis"] = {
                 "text": feedback_text.strip(),
                 "opinions": opinions,
@@ -153,6 +176,7 @@ if analyze_clicked:
                 "submitted": False,
             }
 
+# Kết quả cũ không còn khớp ô nhập hiện tại thì ẩn đi, bắt phân tích lại.
 analysis = st.session_state.get("student_analysis")
 if analysis and (
     analysis["text"] != feedback_text.strip()
@@ -164,6 +188,7 @@ if analysis and (
         "Hãy phân tích lại để cập nhật kết quả ở bước 2."
     )
 
+# --- Bước 2: hiển thị kết quả hệ thống đọc được ------------------------------
 if analysis:
     opinions = analysis["opinions"]
     st.markdown(
@@ -203,6 +228,8 @@ if analysis:
         ):
             show_analysis_detail(opinions, analysis.get("session_date", ""))
 
+    # --- Bước 3: học sinh xác nhận mới ghi CSV ẩn danh ----------------------
+    # Nút gửi nằm trong form riêng để chỉ kích hoạt khi bấm submit.
     if analysis["submitted"]:
         st.success("Cảm ơn bạn! Phản hồi đã được gửi ẩn danh để giáo viên tổng hợp.")
     else:

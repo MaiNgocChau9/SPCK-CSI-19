@@ -1,3 +1,5 @@
+# Kiểm thử tách phản hồi hỗn hợp thành từng ý và phân loại cảm xúc / khía cạnh
+# cho từng ý (app_utils.split_opinions, predict_opinions), không cần model thật.
 import unittest
 
 import numpy as np

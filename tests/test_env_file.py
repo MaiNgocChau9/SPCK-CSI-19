@@ -1,3 +1,6 @@
+# Kiểm thử đọc file .env cục bộ (app_utils.load_env_file):
+# bỏ qua dòng trống/chú thích, xử lý dấu ngoặc kép và không ghi đè biến môi
+# trường đã có sẵn trên máy.
 import os
 import tempfile
 import unittest

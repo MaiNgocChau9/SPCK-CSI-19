@@ -1,3 +1,5 @@
+# Kiểm thử lưu/đọc CSV phản hồi ẩn danh (app_utils.save_feedback / load_feedback):
+# mỗi lần gửi chỉ ghi đúng một lần, mỗi ý một dòng và giữ nguyên thứ tự ý.
 import tempfile
 import unittest
 from pathlib import Path

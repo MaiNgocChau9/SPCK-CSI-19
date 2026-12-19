@@ -714,8 +714,13 @@ def generate_report_text(
     return text.strip()
 
 
+# --- Lưu trữ phản hồi ẩn danh trong CSV local --------------------------------
 def _migrate_feedback_csv() -> None:
-    """Thêm cột session_date vào CSV cũ (suy từ created_at) nếu còn thiếu."""
+    """Thêm cột session_date vào CSV cũ (suy từ created_at) nếu còn thiếu.
+
+    CSV cũ chưa có ngày học do học sinh chọn thì lấy ngày gửi (giờ VN) làm
+    ngày học để bộ lọc Tháng/Tuần/Buổi của giáo viên vẫn chạy được.
+    """
     with FEEDBACK_PATH.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if reader.fieldnames is None or "session_date" in reader.fieldnames:
@@ -737,7 +742,12 @@ def save_feedback(
     opinions: list[dict],
     session_date: str | None = None,
 ) -> None:
-    """Append all clauses from one anonymous submission exactly once."""
+    """Lưu mọi ý của một lần gửi ẩn danh, mỗi submission_token chỉ ghi một lần.
+
+    Mỗi ý là một dòng để giáo viên lọc/thống kê theo ý; cột feedback_text giữ
+    nguyên câu gốc để đối chiếu. Dùng append để không đọc lại toàn bộ file
+    khi ghi; nếu token đã có trong CSV thì bỏ qua (chống gửi trùng).
+    """
     FEEDBACK_PATH.parent.mkdir(parents=True, exist_ok=True)
     if FEEDBACK_PATH.is_file() and FEEDBACK_PATH.stat().st_size:
         _migrate_feedback_csv()
@@ -749,6 +759,8 @@ def save_feedback(
         if submission_token in existing_tokens:
             return
 
+    # Giờ lưu theo UTC; ngày học (session_date) là ngày học sinh chọn, thiếu
+    # thì suy từ thời điểm gửi theo giờ Việt Nam.
     created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     session_date = session_date or _vn_date_iso(created_at)
     records = [
@@ -769,6 +781,8 @@ def save_feedback(
         }
         for opinion in opinions
     ]
+    # File mới dùng UTF-8 có BOM để Excel mở đúng tiếng Việt; ghi nối thì
+    # giữ nguyên encoding hiện tại của file.
     write_header = not FEEDBACK_PATH.exists() or FEEDBACK_PATH.stat().st_size == 0
     encoding = "utf-8-sig" if write_header else "utf-8"
     with FEEDBACK_PATH.open("a", encoding=encoding, newline="") as output:
@@ -779,7 +793,7 @@ def save_feedback(
 
 
 def load_feedback() -> pd.DataFrame:
-    """Read the local CSV, newest first; return an empty frame before first submit."""
+    """Đọc CSV phản hồi local, mới nhất trước; trả DataFrame rỗng nếu chưa có."""
     if not FEEDBACK_PATH.is_file() or FEEDBACK_PATH.stat().st_size == 0:
         return pd.DataFrame(columns=FEEDBACK_COLUMNS)
     feedback = pd.read_csv(FEEDBACK_PATH, encoding="utf-8-sig")
@@ -788,6 +802,7 @@ def load_feedback() -> pd.DataFrame:
         raise ValueError(f"CSV phản hồi thiếu cột: {sorted(missing)}")
     if "session_date" in missing:  # CSV cũ: ngày buổi học = ngày gửi (giờ VN)
         feedback["session_date"] = feedback["created_at"].map(_vn_date_iso)
+    # Sắp xếp mới nhất trước; trong cùng lần gửi thì theo thứ tự ý ban đầu.
     feedback = feedback[FEEDBACK_COLUMNS]
     return feedback.sort_values(
         ["created_at", "opinion_index"],

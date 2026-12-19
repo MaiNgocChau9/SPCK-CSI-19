@@ -1,4 +1,19 @@
-"""Teacher Streamlit app: review anonymous feedback in summary/detail views."""
+# Giao diện giáo viên: xem lại phản hồi ẩn danh của học sinh theo Tháng ->
+# Tuần -> Buổi, gồm 3 tab Tổng hợp / Chi tiết / Báo cáo.
+#
+# Luồng sử dụng:
+#   1. Đọc data/feedback.csv (mỗi ý một dòng), gắn nhãn Tháng/Tuần/Buổi từ
+#      ngày học sinh chọn (session_date) rồi lọc theo selectbox.
+#   2. Tab "Tổng hợp": số phản hồi, tỉ lệ tích cực/tiêu cực/chưa rõ và danh
+#      sách ý theo hai cột tích cực - tiêu cực.
+#   3. Tab "Chi tiết": từng phản hồi gốc được tô màu theo cảm xúc của từng ý,
+#      lọc thêm theo cảm xúc/chủ đề và tải CSV các ý đang xem.
+#   4. Tab "Báo cáo": dựng prompt từ đúng số liệu bộ lọc hiện tại, gọi Gemini
+#      qua generate_report_text() (xem app_utils.py) để viết báo cáo ngắn.
+#
+# Học từ Buoi_7_deploy/streamlit_chat.py (đọc GEMINI_API_KEY từ st.secrets
+# rồi .env/biến môi trường) và Buoi_9/EduFeedback/app.py (bố cục dashboard
+# giáo viên, bảng màu và cách trình bày số liệu).
 
 import html
 import os
@@ -17,6 +32,7 @@ from app_utils import (
     week_of_month,
 )
 
+# --- Cấu hình trang và nạp dữ liệu phản hồi ---------------------------------
 st.set_page_config(
     page_title="Phản hồi lớp học",
     page_icon=":material/analytics:",
@@ -49,6 +65,7 @@ def enrich_periods(frame: pd.DataFrame) -> pd.DataFrame:
     Tuần bắt đầu từ thứ Hai; tuần chứa ngày 1 của tháng là tuần 1.
     """
     out = frame.copy()
+    # created_at lưu UTC -> đổi sang giờ Việt Nam để hiển thị và suy ngày gửi.
     created = pd.to_datetime(out["created_at"], utc=True, errors="coerce")
     local = created.dt.tz_convert("Asia/Ho_Chi_Minh")
     out["_local"] = local
@@ -109,6 +126,7 @@ def enrich_periods(frame: pd.DataFrame) -> pd.DataFrame:
 feedback = enrich_periods(feedback)
 
 
+# --- Đọc khóa Gemini và dựng prompt báo cáo ----------------------------------
 def _secret_or_env(name: str) -> str:
     """Đọc khóa từ st.secrets, rồi .env (local), rồi biến môi trường."""
     value = ""
@@ -173,7 +191,8 @@ CÁC Ý TIÊU CỰC (dẫn chứng):
 {opinion_lines("Tiêu cực")}
 """
 
-# --- Tiêu đề (điền sau khi biết bộ lọc bên dưới) + bộ chọn Tuần/Buổi ---
+# --- Bộ lọc Tháng -> Tuần -> Buổi -------------------------------------------
+# Tiêu đề (điền sau khi biết bộ lọc bên dưới) + bộ chọn Tuần/Buổi
 header_slot = st.empty()
 
 ALL_MONTHS = "Tất cả các tháng"
@@ -191,6 +210,7 @@ month_options = [ALL_MONTHS] + list(
 month_col, week_col, session_col = st.columns([1, 1, 1])
 with month_col:
     selected_month = st.selectbox("Tháng", month_options, key="gv_month")
+# Đổi tháng thì tuần/buổi đã chọn không còn hợp lệ -> đặt lại về "Tất cả".
 if st.session_state.get("_gv_prev_month", selected_month) != selected_month:
     st.session_state["gv_week"] = ALL_WEEKS
     st.session_state["gv_session"] = ALL_SESSIONS
@@ -210,6 +230,7 @@ week_monday = month_source.groupby("_week_id")["_monday"].min()
 
 
 def week_range(week_id: str) -> str:
+    """Khoảng ngày Thứ Hai - Chủ Nhật của tuần, ví dụ ' (07/12 – 13/12/2026)'."""
     start = week_monday.get(week_id)
     if start is None or pd.isna(start):
         return ""
@@ -233,6 +254,7 @@ week_id_by_label = dict(zip(ordered_weeks["_display"], ordered_weeks["_week_id"]
 
 with week_col:
     selected_week = st.selectbox("Tuần", week_options, key="gv_week")
+# Đổi tuần cũng đặt lại buổi đang chọn để bộ lọc luôn khớp nhau.
 if st.session_state.get("_gv_prev_week", selected_week) != selected_week:
     st.session_state["gv_session"] = ALL_SESSIONS
 st.session_state["_gv_prev_week"] = selected_week
@@ -271,6 +293,7 @@ session_id_by_label = dict(
 with session_col:
     selected_session = st.selectbox("Buổi", session_options, key="gv_session")
 
+# Áp lần lượt 3 bộ lọc lên toàn bộ dữ liệu; scoped là các ý đang xem.
 scoped = feedback
 if selected_month != ALL_MONTHS:
     scoped = scoped.loc[scoped["_month_label"] == selected_month]
@@ -310,6 +333,7 @@ total = len(scoped) or 1
 period_text = f"{selected_month} · {selected_week} · {selected_session}"
 tab_summary, tab_detail, tab_report = st.tabs(["Tổng hợp", "Chi tiết", "Báo cáo"])
 
+# --- Tab Tổng hợp: số phản hồi, phân bổ cảm xúc, chủ đề, 2 cột ý kiến --------
 with tab_summary:
     topic_counts = scoped["aspect"].value_counts()
     topic_html = "".join(
@@ -344,6 +368,7 @@ with tab_summary:
     show_session = selected_session == ALL_SESSIONS
 
     def summary_list(rows: pd.DataFrame, empty_msg: str) -> str:
+        """Danh sách ý kiến của một cột; kèm số buổi khi đang xem nhiều buổi."""
         if rows.empty:
             return f'<span class="sum-empty">{empty_msg}</span>'
         items = "".join(
@@ -374,6 +399,7 @@ with tab_summary:
     """
     st.markdown(table_html, unsafe_allow_html=True)
 
+# --- Tab Chi tiết: từng phản hồi gốc, tô màu theo ý, kèm bộ lọc riêng --------
 with tab_detail:
     filter_col, topic_col = st.columns([3, 1])
     with filter_col:
@@ -435,6 +461,7 @@ with tab_detail:
         unsafe_allow_html=True,
     )
 
+    # Xuất đúng các ý đang lọc ở tab Chi tiết (không xuất cột nội bộ bắt đầu bằng _).
     export = scoped
     if wanted_label:
         export = export.loc[export["_ui_label"] == wanted_label]
@@ -465,6 +492,7 @@ with tab_detail:
         "(phần được tô màu) trước khi kết luận."
     )
 
+# --- Tab Báo cáo: gọi Gemini với đúng số liệu của bộ lọc hiện tại ------------
 with tab_report:
     st.markdown(
         '<p class="section-title">Báo cáo bằng Gemini</p>'

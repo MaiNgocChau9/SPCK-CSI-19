@@ -1,3 +1,5 @@
+# Kiểm thử gọi Gemini API trong app_utils.generate_report_text():
+# gửi key qua header, gửi đúng prompt, hiện thông báo lỗi HTTP và chặn khi thiếu key.
 import io
 import json
 import unittest
