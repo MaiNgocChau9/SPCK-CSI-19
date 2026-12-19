@@ -15,6 +15,7 @@
 # nhập, chỉ ghi dữ liệu sau khi học sinh xác nhận gửi).
 
 from datetime import date
+import html
 import uuid
 
 import streamlit as st
@@ -23,6 +24,7 @@ from app_utils import (
     apply_app_styles,
     highlight_feedback_text,
     load_models,
+    load_teachers,
     month_week_label,
     opinion_tags_html,
     predict_opinions,
@@ -125,12 +127,33 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# --- Bước 1: chọn ngày học và nhập phản hồi ---------------------------------
+# --- Bước 1: chọn ngày học, giáo viên và nhập phản hồi ----------------------
+teachers = load_teachers()
+if not teachers:
+    st.warning(
+        "Chưa có giáo viên nào để nhận phản hồi. "
+        "Hãy báo giáo viên thêm giáo viên trong giao diện quản lý."
+    )
+else:
+    # Nếu giáo viên đang chọn bị xoá khỏi danh sách thì bỏ lựa chọn cũ.
+    if st.session_state.get("hs_teacher") not in teachers:
+        st.session_state.pop("hs_teacher", None)
+
 with st.form("feedback_form", clear_on_submit=False):
+    if teachers:
+        chosen_teacher = st.selectbox(
+            "Giáo viên nhận xét",
+            teachers,
+            key="hs_teacher",
+            help="Chọn giáo viên mà phản hồi này muốn gửi tới.",
+        )
+    else:
+        chosen_teacher = None
     chosen_date = st.date_input(
         "Ngày học của buổi này",
         value=date.today(),
         min_value=date(2020, 1, 1),
+        max_value=date.today(),
         key="hs_session_date",
         help=(
             "Chọn đúng ngày buổi học mà bạn đang phản hồi. Hệ thống sẽ xếp phản hồi "
@@ -148,12 +171,17 @@ with st.form("feedback_form", clear_on_submit=False):
         help="Mô tả một trải nghiệm cụ thể sẽ giúp giáo viên hiểu rõ hơn.",
     )
     analyze_clicked = st.form_submit_button(
-        "Phân tích phản hồi", type="primary", width="stretch"
+        "Phân tích phản hồi",
+        type="primary",
+        width="stretch",
+        disabled=not teachers,
     )
 
 # Bấm phân tích: chỉ tạo kết quả tạm trong session_state, chưa ghi CSV.
 if analyze_clicked:
-    if not feedback_text.strip():
+    if chosen_teacher is None:
+        st.error("Chưa có giáo viên nào để nhận phản hồi.")
+    elif not feedback_text.strip():
         st.error("Hãy nhập nội dung phản hồi trước khi phân tích.")
     else:
         try:
@@ -172,6 +200,7 @@ if analyze_clicked:
                 "text": feedback_text.strip(),
                 "opinions": opinions,
                 "session_date": chosen_date.isoformat(),
+                "teacher": chosen_teacher,
                 "token": str(uuid.uuid4()),
                 "submitted": False,
             }
@@ -181,10 +210,11 @@ analysis = st.session_state.get("student_analysis")
 if analysis and (
     analysis["text"] != feedback_text.strip()
     or analysis.get("session_date") != chosen_date.isoformat()
+    or analysis.get("teacher") != chosen_teacher
 ):
     analysis = None
     st.info(
-        "Nội dung hoặc ngày học đã thay đổi. "
+        "Nội dung, ngày học hoặc giáo viên nhận xét đã thay đổi. "
         "Hãy phân tích lại để cập nhật kết quả ở bước 2."
     )
 
@@ -213,6 +243,8 @@ if analysis:
     st.markdown(
         f'<p class="section-sub">Ngày học: {_WEEKDAYS_VI[chosen.weekday()]}, '
         f"{chosen:%d/%m/%Y} · {month_week_label(chosen)}</p>"
+        f'<p class="section-sub">Giáo viên nhận xét: '
+        f'{html.escape(str(analysis.get("teacher") or ""))}</p>'
         '<p class="section-sub">Màu xanh là ý tích cực, màu đỏ là ý tiêu cực, '
         "gạch đứt là ý trung tính (chưa rõ).</p>",
         unsafe_allow_html=True,
@@ -250,6 +282,7 @@ if analysis:
                     analysis["text"],
                     analysis["opinions"],
                     session_date=analysis.get("session_date") or None,
+                    teacher=analysis.get("teacher") or None,
                 )
             except OSError as error:
                 st.error(f"Không lưu được phản hồi: {error}")

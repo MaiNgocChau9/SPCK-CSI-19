@@ -8,7 +8,9 @@
 #      ép chung một nhãn.
 #   3. Đọc/ghi file phản hồi ẩn danh data/feedback.csv (mỗi ý một dòng, các ý
 #      cùng một lần gửi dùng chung submission_token).
-#   4. Gọi Gemini API bằng thư viện chuẩn (urllib) để viết báo cáo ngắn cho
+#   4. Quản lý danh sách giáo viên (data/teachers.csv) và cho phép giáo viên
+#      thêm/xóa phản hồi trực tiếp trong app_gv.py.
+#   5. Gọi Gemini API bằng thư viện chuẩn (urllib) để viết báo cáo ngắn cho
 #      giáo viên, không cần cài thêm package ngoài requirements.txt.
 #
 # Quy ước theo các bài đã học: xem Buoi_7_deploy/streamlit_chat.py (bố cục app
@@ -34,6 +36,10 @@ import pandas as pd
 ROOT_DIR = Path(__file__).resolve().parent
 MODEL_DIR = ROOT_DIR / "models"
 FEEDBACK_PATH = ROOT_DIR / "data" / "feedback.csv"
+TEACHERS_PATH = ROOT_DIR / "data" / "teachers.csv"
+TEACHERS_COLUMNS = ["teacher_name"]
+DEFAULT_TEACHER = "Giáo viên bộ môn"
+UNASSIGNED_TEACHER = "Chưa phân công"
 FEEDBACK_COLUMNS = [
     "submission_token",
     "opinion_index",
@@ -48,6 +54,7 @@ FEEDBACK_COLUMNS = [
     "topic_source",
     "topic_confidence",
     "session_date",
+    "teacher",
 ]
 
 # --- Nhãn hiển thị cho model -------------------------------------------------
@@ -633,7 +640,7 @@ def predict_many(texts, models: dict) -> pd.DataFrame:
 # --- Gọi Gemini viết báo cáo -------------------------------------------------
 # Theo mẫu Buoi_7_deploy/streamlit_chat.py: app chỉ gửi số liệu + trích dẫn
 # phản hồi mà giáo viên đang lọc được, không gửi thông tin định danh nào.
-DEFAULT_GEMINI_MODEL = "gemini-2.0-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 REPORT_SYSTEM_PROMPT = """Bạn viết một báo cáo ngắn bằng tiếng Việt dễ hiểu cho giáo viên đọc.
 
@@ -714,26 +721,106 @@ def generate_report_text(
     return text.strip()
 
 
-# --- Lưu trữ phản hồi ẩn danh trong CSV local --------------------------------
-def _migrate_feedback_csv() -> None:
-    """Thêm cột session_date vào CSV cũ (suy từ created_at) nếu còn thiếu.
+# --- Quản lý danh sách giáo viên --------------------------------------------
+def load_teachers() -> list[str]:
+    """Đọc tên giáo viên trong data/teachers.csv; file chưa có thì có 1 GV mặc định.
 
-    CSV cũ chưa có ngày học do học sinh chọn thì lấy ngày gửi (giờ VN) làm
-    ngày học để bộ lọc Tháng/Tuần/Buổi của giáo viên vẫn chạy được.
+    File tồn tại nhưng chỉ có dòng tiêu đề nghĩa là giáo viên đã xóá hết,
+    khi đó trả về [] để app học sinh biết chưa có giáo viên nào.
     """
-    with FEEDBACK_PATH.open(encoding="utf-8-sig", newline="") as handle:
-        reader = csv.DictReader(handle)
-        if reader.fieldnames is None or "session_date" in reader.fieldnames:
-            return
-        rows = list(reader)
-    for row in rows:
-        row["session_date"] = _vn_date_iso(row.get("created_at", ""))
-    with FEEDBACK_PATH.open("w", encoding="utf-8-sig", newline="") as handle:
+    if not TEACHERS_PATH.is_file() or TEACHERS_PATH.stat().st_size == 0:
+        return [DEFAULT_TEACHER]
+    try:
+        with TEACHERS_PATH.open(encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle)
+            if not reader.fieldnames or "teacher_name" not in reader.fieldnames:
+                return []
+            teachers = []
+            seen = set()
+            for row in reader:
+                name = " ".join(str(row.get("teacher_name") or "").split())
+                if name and name.casefold() not in seen:
+                    seen.add(name.casefold())
+                    teachers.append(name)
+            return teachers
+    except OSError:
+        return [DEFAULT_TEACHER]
+
+
+def _write_teachers(teachers: list[str]) -> None:
+    """Ghi lại toàn bộ danh sách giáo viên (dùng file tạm rồi thay thế)."""
+    TEACHERS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = TEACHERS_PATH.with_name(TEACHERS_PATH.name + ".tmp")
+    with temp_path.open("w", encoding="utf-8-sig", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=TEACHERS_COLUMNS)
+        writer.writeheader()
+        for name in teachers:
+            writer.writerow({"teacher_name": name})
+    os.replace(temp_path, TEACHERS_PATH)
+
+
+def add_teacher(name: str) -> str:
+    """Thêm giáo viên mới; báo lỗi rõ nếu rỗng, quá dài hoặc trùng tên."""
+    clean_name = " ".join(str(name or "").split())
+    if not clean_name:
+        raise ValueError("Tên giáo viên không được để trống.")
+    if len(clean_name) > 80:
+        raise ValueError("Tên giáo viên tối đa 80 ký tự.")
+    teachers = load_teachers()
+    if any(clean_name.casefold() == item.casefold() for item in teachers):
+        raise ValueError(f"Giáo viên '{clean_name}' đã có trong danh sách.")
+    teachers.append(clean_name)
+    _write_teachers(teachers)
+    return clean_name
+
+
+def remove_teacher(name: str) -> bool:
+    """Bớt giáo viên khỏi danh sách; phản hồi cũ của GV vẫn được giữ nguyên."""
+    teachers = load_teachers()
+    remaining = [item for item in teachers if item != name]
+    if len(remaining) == len(teachers):
+        return False
+    _write_teachers(remaining)
+    return True
+
+
+# --- Lưu trữ phản hồi ẩn danh trong CSV local --------------------------------
+def _write_feedback_rows(rows: list[dict]) -> None:
+    """Ghi lại CSV phản hồi qua file tạm (có BOM để Excel đọc đúng tiếng Việt)."""
+    FEEDBACK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = FEEDBACK_PATH.with_name(FEEDBACK_PATH.name + ".tmp")
+    with temp_path.open("w", encoding="utf-8-sig", newline="") as handle:
         writer = csv.DictWriter(
-            handle, fieldnames=FEEDBACK_COLUMNS, extrasaction="ignore"
+            handle,
+            fieldnames=FEEDBACK_COLUMNS,
+            extrasaction="ignore",
+            restval="",
         )
         writer.writeheader()
         writer.writerows(rows)
+    os.replace(temp_path, FEEDBACK_PATH)
+
+
+def _migrate_feedback_csv() -> None:
+    """Thêm cột session_date / teacher vào CSV cũ nếu còn thiếu.
+
+    CSV cũ chưa có ngày học hoặc chưa gắn giáo viên thì suy ngày gửi (giờ VN)
+    và để trống tên GV (hiển thị là 'Chưa phân công') để không mất dữ liệu cũ.
+    """
+    with FEEDBACK_PATH.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if reader.fieldnames is None:
+            return
+        missing = set(FEEDBACK_COLUMNS) - set(reader.fieldnames)
+        if not missing:
+            return
+        rows = list(reader)
+    for row in rows:
+        if "session_date" in missing:
+            row["session_date"] = _vn_date_iso(row.get("created_at", ""))
+        if "teacher" in missing:
+            row["teacher"] = ""
+    _write_feedback_rows(rows)
 
 
 def save_feedback(
@@ -741,6 +828,7 @@ def save_feedback(
     text: str,
     opinions: list[dict],
     session_date: str | None = None,
+    teacher: str | None = None,
 ) -> None:
     """Lưu mọi ý của một lần gửi ẩn danh, mỗi submission_token chỉ ghi một lần.
 
@@ -763,6 +851,7 @@ def save_feedback(
     # thì suy từ thời điểm gửi theo giờ Việt Nam.
     created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     session_date = session_date or _vn_date_iso(created_at)
+    teacher = " ".join(str(teacher or "").split())
     records = [
         {
             "submission_token": submission_token,
@@ -778,6 +867,7 @@ def save_feedback(
             "topic_source": opinion["topic_source"],
             "topic_confidence": opinion["topic_confidence"],
             "session_date": session_date,
+            "teacher": teacher,
         }
         for opinion in opinions
     ]
@@ -792,16 +882,37 @@ def save_feedback(
         writer.writerows(records)
 
 
+def delete_feedback(submission_token: str) -> int:
+    """Xóa toàn bộ các ý thuộc một lần gửi; trả về số dòng đã xóa."""
+    if not FEEDBACK_PATH.is_file() or FEEDBACK_PATH.stat().st_size == 0:
+        return 0
+    _migrate_feedback_csv()
+    frame = pd.read_csv(FEEDBACK_PATH, encoding="utf-8-sig")
+    mask = frame["submission_token"].astype(str) == str(submission_token)
+    removed = int(mask.sum())
+    if not removed:
+        return 0
+    remaining = frame.loc[~mask, FEEDBACK_COLUMNS]
+    remaining = remaining.astype(object).where(remaining.notna(), "")
+    _write_feedback_rows(remaining.to_dict("records"))
+    return removed
+
+
 def load_feedback() -> pd.DataFrame:
     """Đọc CSV phản hồi local, mới nhất trước; trả DataFrame rỗng nếu chưa có."""
     if not FEEDBACK_PATH.is_file() or FEEDBACK_PATH.stat().st_size == 0:
         return pd.DataFrame(columns=FEEDBACK_COLUMNS)
     feedback = pd.read_csv(FEEDBACK_PATH, encoding="utf-8-sig")
     missing = set(FEEDBACK_COLUMNS) - set(feedback.columns)
-    if missing - {"session_date"}:
+    if missing - {"session_date", "teacher"}:
         raise ValueError(f"CSV phản hồi thiếu cột: {sorted(missing)}")
     if "session_date" in missing:  # CSV cũ: ngày buổi học = ngày gửi (giờ VN)
         feedback["session_date"] = feedback["created_at"].map(_vn_date_iso)
+    if "teacher" in missing:  # CSV cũ chưa có giáo viên nhận xét
+        feedback["teacher"] = ""
+    feedback["teacher"] = (
+        feedback["teacher"].astype(object).where(feedback["teacher"].notna(), "").astype(str)
+    )
     # Sắp xếp mới nhất trước; trong cùng lần gửi thì theo thứ tự ý ban đầu.
     feedback = feedback[FEEDBACK_COLUMNS]
     return feedback.sort_values(
