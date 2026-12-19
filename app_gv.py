@@ -10,6 +10,7 @@ from app_utils import (
     apply_app_styles,
     generate_report_text,
     highlight_feedback_text,
+    load_env_file,
     load_feedback,
     opinion_tags_html,
     ui_sentiment_label,
@@ -109,13 +110,16 @@ feedback = enrich_periods(feedback)
 
 
 def _secret_or_env(name: str) -> str:
-    """Đọc khóa cấu hình từ st.secrets, thiếu thì từ biến môi trường."""
+    """Đọc khóa từ st.secrets, rồi .env (local), rồi biến môi trường."""
     value = ""
     try:
         value = str(st.secrets[name] or "")
     except Exception:
         value = ""
-    return value.strip() or os.environ.get(name, "").strip()
+    if value.strip():
+        return value.strip()
+    load_env_file()
+    return os.environ.get(name, "").strip()
 
 
 def build_report_prompt(scoped: pd.DataFrame, period_text: str) -> str:

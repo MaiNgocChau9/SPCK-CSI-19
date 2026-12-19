@@ -1,8 +1,24 @@
-"""Shared model inference and local anonymous-feedback CSV for both apps."""
+# Tiện ích dùng chung cho app học sinh (app_hs.py) và giáo viên (app_gv.py).
+#
+# Gồm 4 nhóm việc:
+#   1. Nạp 2 model UIT-VSFC đã train sẵn (TF-IDF + Logistic Regression).
+#   2. Tách phản hồi thành từng ý rồi phân loại cảm xúc / chủ đề cho từng ý.
+#      Kết quả cuối = dự đoán của model + lớp luật từ khóa (xem split_opinions,
+#      _find_aspect, _rule_sentiment) để câu có nhiều ý trái ngược không bị
+#      ép chung một nhãn.
+#   3. Đọc/ghi file phản hồi ẩn danh data/feedback.csv (mỗi ý một dòng, các ý
+#      cùng một lần gửi dùng chung submission_token).
+#   4. Gọi Gemini API bằng thư viện chuẩn (urllib) để viết báo cáo ngắn cho
+#      giáo viên, không cần cài thêm package ngoài requirements.txt.
+#
+# Quy ước theo các bài đã học: xem Buoi_7_deploy/streamlit_chat.py (bố cục app
+# Streamlit, đọc key từ secrets/.env) và Buoi_9/EduFeedback/src (tách logic
+# dùng chung khỏi giao diện, giữ nguyên nhãn tiếng Việt khi hiển thị).
 
 import csv
 from datetime import date, datetime, timezone
 import json
+import os
 from pathlib import Path
 import html
 import re
@@ -14,6 +30,7 @@ from zoneinfo import ZoneInfo
 import joblib
 import pandas as pd
 
+# --- Đường dẫn và cột của file phản hồi ------------------------------------
 ROOT_DIR = Path(__file__).resolve().parent
 MODEL_DIR = ROOT_DIR / "models"
 FEEDBACK_PATH = ROOT_DIR / "data" / "feedback.csv"
@@ -33,6 +50,9 @@ FEEDBACK_COLUMNS = [
     "session_date",
 ]
 
+# --- Nhãn hiển thị cho model -------------------------------------------------
+# Mã lớp gốc của UIT-VSFC: cảm xúc 0/1/2, chủ đề 0..3 (đúng theo cột
+# sentiment_label / topic_label trong data/uit_vsfc_all.csv).
 SENTIMENT_LABELS = {
     0: "Tiêu cực",
     1: "Trung tính",
@@ -44,6 +64,12 @@ TOPIC_LABELS = {
     2: "Cơ sở vật chất",
     3: "Khác",
 }
+
+# --- Luật từ khóa theo khía cạnh --------------------------------------------
+# Mỗi phần tử: (khía cạnh hiển thị, chủ đề gốc, các cụm từ khóa đã bỏ dấu).
+# Thứ tự quan trọng: _find_aspect() lấy khía cạnh khớp ĐẦU TIÊN, nên các
+# khía cạnh cụ thể (bài tập, lịch học, tài liệu) phải đứng trước chủ đề rộng
+# "Chương trình đào tạo" nếu không muốn mọi câu đều bị gom vào nhãn rộng.
 _ASPECTS = (
     (
         "Giảng viên",
@@ -82,6 +108,7 @@ _ASPECTS = (
         ),
     ),
 )
+# Cụm từ thể hiện ý lưng chừng / trung tính, ưu tiên xét trước tiêu cực.
 _NEUTRAL_CUES = (
     "tam on",
     "tam duoc",
@@ -124,6 +151,37 @@ _POSITIVE_CUES = (
     "bo ich",
     "dua ra vi du",
 )
+
+
+# Cụm từ đánh giá tiêu cực / tích cực (đã bỏ dấu để so khớp được cả khi học
+# sinh viết không dấu). Các cụm này bổ trợ model khi câu quá ngắn hoặc mới lạ.
+
+
+def load_env_file(path: Path | None = None) -> None:
+    """Đọc các dòng KEY=VALUE trong .env cục bộ (không ghi đè biến đã có).
+
+    Streamlit không tự đọc file .env như python-dotenv, nên app tự nạp để
+    GEMINI_API_KEY / GEMINI_MODEL đặt ở thư mục gốc vẫn dùng được. Biến môi
+    trường thật trên máy (nếu đã có) được ưu tiên nhờ os.environ.setdefault.
+    """
+    env_path = path or (ROOT_DIR / ".env")
+    if not env_path.is_file():
+        return
+    try:
+        lines = env_path.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if key.startswith("export "):
+            key = key[len("export "):].strip()
+        value = value.strip().strip('"').strip("'")
+        if key and value:
+            os.environ.setdefault(key, value)
 
 
 def week_of_month(day) -> int:
@@ -317,14 +375,18 @@ hr{border-color:var(--border);}
 
 
 def apply_app_styles() -> None:
-    """Áp giao diện sáng, gọn (nền #fafafa, thẻ trắng bo 12px) cho cả hai app."""
+    """Áp giao diện sáng, gọn (nền #fafafa, thẻ trắng bo 12px) cho cả hai app.
+
+    Import streamlit ở trong hàm để app_utils vẫn dùng được trong unit test
+    mà không cần khởi động Streamlit.
+    """
     import streamlit as st
 
     st.markdown(_APP_CSS, unsafe_allow_html=True)
 
 
 def load_models() -> dict:
-    """Load both models or fail clearly when the downloaded artifacts are absent."""
+    """Nạp 2 model đã lưu trong models/, báo lỗi rõ nếu còn thiếu file."""
     paths = {
         "sentiment": MODEL_DIR / "sentiment_model.joblib",
         "topic": MODEL_DIR / "topic_model.joblib",
@@ -340,8 +402,11 @@ def load_models() -> dict:
 
 
 def _top_probabilities(model, text: str, labels: dict[int, str]) -> list[dict]:
+    """Xếp hạng xác suất các lớp của một model cho một câu, cao nhất trước."""
     probabilities = model.predict_proba([text])[0]
     classes = model.named_steps["classifier"].classes_
+    # classes_ có thể không theo thứ tự 0,1,2 nên ghép với classes_ trước khi
+    # đổi sang nhãn chữ; không giả định vị trí mảng là mã lớp.
     ranked = sorted(
         zip(classes, probabilities),
         key=lambda item: item[1],
@@ -357,7 +422,11 @@ def _top_probabilities(model, text: str, labels: dict[int, str]) -> list[dict]:
 
 
 def predict_feedback(text: str, models: dict) -> dict:
-    """Return labels, confidence and alternatives for one feedback sentence."""
+    """Dự đoán cảm xúc và chủ đề cho một câu / một ý đã tách.
+
+    Trả về nhãn đứng đầu kèm độ tin cậy và toàn bộ danh sách xếp hạng để
+    giao diện hiển thị các lựa chọn thay thế.
+    """
     sentiment = _top_probabilities(
         models["sentiment"], text, SENTIMENT_LABELS
     )
@@ -372,7 +441,13 @@ def predict_feedback(text: str, models: dict) -> dict:
     }
 
 
+# --- Chuẩn hóa văn bản và luật từ khóa --------------------------------------
 def _normalized_text(text: str) -> str:
+    """Chữ thường, bỏ dấu tiếng Việt, đổi 'đ' -> 'd', gom khoảng trắng.
+
+    Đổi 'gv' -> 'giang vien' trước khi bỏ dấu để từ viết tắt phổ biến của học
+    sinh khớp được với từ khóa khía cạnh 'giang vien'.
+    """
     text = re.sub(r"(?<!\w)gv(?!\w)", "giang vien", text.lower())
     decomposed = unicodedata.normalize("NFD", text)
     plain = "".join(
@@ -382,6 +457,7 @@ def _normalized_text(text: str) -> str:
 
 
 def _contains_phrase(text: str, phrase: str) -> bool:
+    """So khớp nguyên cụm từ theo ranh giới chữ/số (tránh 'te' trong 'test')."""
     return bool(
         re.search(
             rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])",
@@ -391,6 +467,7 @@ def _contains_phrase(text: str, phrase: str) -> bool:
 
 
 def _find_aspect(text: str) -> dict | None:
+    """Tìm khía cạnh đầu tiên khớp từ khóa; không khớp thì trả None."""
     plain = _normalized_text(text)
     for aspect, topic, cues in _ASPECTS:
         if any(_contains_phrase(plain, cue) for cue in cues):
@@ -399,6 +476,11 @@ def _find_aspect(text: str) -> dict | None:
 
 
 def _rule_sentiment(text: str) -> str | None:
+    """Đoán cảm xúc bằng từ khóa; trả None nếu không đủ căn cứ để ghi đè model.
+
+    Thứ tự xét: trung tính -> tiêu cực -> tích cực. Cụm trung tính như
+    "cũng tạm" phải xét trước để không bị "tạm" hay từ khác kéo về tiêu cực.
+    """
     plain = _normalized_text(text)
     if any(_contains_phrase(plain, cue) for cue in _NEUTRAL_CUES):
         return "Trung tính"
@@ -412,20 +494,30 @@ def _rule_sentiment(text: str) -> str | None:
     return None
 
 
+# --- Tách ý và phân loại từng ý ---------------------------------------------
 def split_opinions(text: str) -> list[str]:
-    """Split mixed feedback at contrast markers and clearly new comma topics."""
+    """Tách phản hồi hỗn hợp tại từ nối tương phản và dấu phẩy mở chủ đề mới.
+
+    Ví dụ: "Giáo viên giảng dễ hiểu nhưng bài tập hơi nhiều." được tách thành
+    2 ý để mỗi ý có cảm xúc / khía cạnh riêng thay vì ép cả câu vào một nhãn.
+    Dấu phẩy chỉ tách khi mảnh sau mở một khía cạnh mới hoặc đổi cảm xúc rõ
+    ràng; các mảnh phụ khác được gộp lại cho đủ ngữ cảnh.
+    """
     if not isinstance(text, str) or not text.strip():
         return []
 
+    # 1. Tách câu theo dấu kết thúc câu / xuống dòng.
     sentence_parts = re.split(r"[.!?;\n]+", text.strip())
     opinions = []
     for sentence in sentence_parts:
+        # 2. Tách tiếp tại các từ nối tương phản trong cùng câu.
         contrast_parts = re.split(
             r"\b(?:tuy\s+nhiên|nhưng(?:\s+mà)?|song)\b",
             sentence,
             flags=re.IGNORECASE,
         )
         for contrast_part in contrast_parts:
+            # 3. Xét từng mảnh ngăn bởi dấu phẩy: giữ lại nếu là ý mới.
             fragments = [part.strip(" ,") for part in contrast_part.split(",")]
             fragments = [part for part in fragments if part]
             merged = []
@@ -461,7 +553,12 @@ def split_opinions(text: str) -> list[str]:
 
 
 def predict_opinions(text: str, models: dict) -> list[dict]:
-    """Extract opinion clauses, then classify sentiment and aspect per clause."""
+    """Tách phản hồi thành từng ý rồi phân loại cảm xúc + khía cạnh mỗi ý.
+
+    Mỗi ý đi qua model UIT-VSFC trước; sau đó luật từ khóa được ưu tiên hơn
+    nếu khớp (sentiment_source / topic_source ghi rõ nguồn là "Cụm từ đánh
+    giá"/"Từ khóa chủ đề" hay "Mô hình") để giao diện giải thích minh bạch.
+    """
     clauses = split_opinions(text)
     if not clauses:
         raise ValueError("Không tìm thấy nội dung ý kiến để phân loại.")
@@ -472,10 +569,12 @@ def predict_opinions(text: str, models: dict) -> list[dict]:
         aspect_match = _find_aspect(clause)
         rule_sentiment = _rule_sentiment(clause)
 
+        # Luật từ khóa thắng nếu khớp; không khớp thì lấy nhãn model dự đoán.
         sentiment = rule_sentiment or prediction["sentiment"]
         topic = (
             aspect_match["topic"] if aspect_match else prediction["topic"]
         )
+        # Lấy lại đúng độ tin cậy của nhãn được chọn (kể cả khi luật ghi đè).
         sentiment_score = next(
             item["confidence"]
             for item in prediction["sentiment_alternatives"]
@@ -511,7 +610,7 @@ def predict_opinions(text: str, models: dict) -> list[dict]:
 
 
 def predict_many(texts, models: dict) -> pd.DataFrame:
-    """Predict sentiment and topic for each non-empty text in a batch."""
+    """Dự đoán cảm xúc và chủ đề cho một loạt câu (dùng cho kiểm thử/model)."""
     clean_texts = [str(text).strip() for text in texts]
     if not clean_texts or any(not text for text in clean_texts):
         raise ValueError("Danh sách phản hồi phải có văn bản và không có dòng rỗng.")
@@ -531,6 +630,9 @@ def predict_many(texts, models: dict) -> pd.DataFrame:
     return output
 
 
+# --- Gọi Gemini viết báo cáo -------------------------------------------------
+# Theo mẫu Buoi_7_deploy/streamlit_chat.py: app chỉ gửi số liệu + trích dẫn
+# phản hồi mà giáo viên đang lọc được, không gửi thông tin định danh nào.
 DEFAULT_GEMINI_MODEL = "gemini-2.0-flash"
 
 REPORT_SYSTEM_PROMPT = """Bạn viết một báo cáo ngắn bằng tiếng Việt dễ hiểu cho giáo viên đọc.
@@ -565,6 +667,7 @@ def generate_report_text(
     if not key:
         raise ValueError("Chưa có Gemini API key.")
     model_name = (model or "").strip() or DEFAULT_GEMINI_MODEL
+    # Gọi REST trực tiếp bằng urllib để không cần cài google-genai.
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
         f"{model_name}:generateContent"

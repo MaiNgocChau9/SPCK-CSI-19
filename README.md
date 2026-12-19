@@ -63,16 +63,25 @@ hiện ngay trong tab và tải xuống được dạng `.md` (chuyển sang Wor
 A4 bằng skill `bao-cao-hoc-tap` nếu cần nộp bản in). App gọi Gemini bằng thư
 viện chuẩn của Python nên không cần cài thêm package.
 
-Đặt API key theo một trong ba cách (ưu tiên theo thứ tự này): biến trong file
-`.streamlit/secrets.toml` (đã có sẵn trong `.gitignore`, không commit):
+Cách đơn giản nhất khi chạy local: mở file `.env` ở thư mục gốc (đã có sẵn,
+mẫu ở `.env.example`, cả hai không bị commit) rồi dán key vào:
+
+```dotenv
+GEMINI_API_KEY=<key của bạn>
+GEMINI_MODEL=gemini-2.0-flash
+```
+
+App đọc `.env` qua `load_env_file()` trong `app_utils.py` (không cần cài thêm
+package). Biến môi trường thật trên máy (nếu đã đặt) được ưu tiên hơn `.env`.
+Có thể thay bằng `.streamlit/secrets.toml` (đã nằm trong `.gitignore`):
 
 ```toml
 GEMINI_API_KEY = "<key của bạn>"
 # GEMINI_MODEL = "gemini-2.0-flash"  # tùy chọn
 ```
 
-biến môi trường `GEMINI_API_KEY` trên máy chạy app; hoặc nhập trực tiếp vào ô
-mật khẩu trong tab Báo cáo (chỉ dùng trong phiên đó). Lấy key miễn phí tại
+hoặc nhập trực tiếp vào ô mật khẩu trong tab Báo cáo (chỉ dùng trong phiên
+đó). Lấy key miễn phí tại
 Google AI Studio, mục API keys. Giáo viên nên đọc lại báo cáo trước khi dùng:
 Gemini chỉ được phép dùng đúng số liệu/dẫn chứng app cung cấp, nhưng văn xuôi
 vẫn có thể diễn đạt chưa chuẩn.
