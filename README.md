@@ -27,10 +27,11 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 
-# Hai terminal, cùng thư mục gốc dự án
-streamlit run app_hs.py
-streamlit run app_gv.py --server.port 8502
+streamlit run app.py
 ```
+
+Một app duy nhất, thanh điều hướng phía trên để chuyển giữa **Học sinh** và
+**Giáo viên** (có thể mở thẳng `/hoc-sinh` hoặc `/giao-vien`).
 
 Chạy kiểm thử:
 

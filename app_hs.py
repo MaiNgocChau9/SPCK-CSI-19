@@ -44,12 +44,7 @@ _WEEKDAYS_VI = [
     "Chủ Nhật",
 ]
 
-# --- Cấu hình trang và CSS dùng chung ---------------------------------------
-st.set_page_config(
-    page_title="Gửi phản hồi",
-    page_icon=":material/school:",
-    layout="centered",
-)
+# --- CSS dùng chung (cấu hình trang đặt ở app.py) ---------------------------
 
 apply_app_styles()
 

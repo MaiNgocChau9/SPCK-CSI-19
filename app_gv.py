@@ -46,12 +46,7 @@ from app_utils import (
     week_of_month,
 )
 
-# --- Cấu hình trang và nạp dữ liệu phản hồi ---------------------------------
-st.set_page_config(
-    page_title="Phản hồi lớp học",
-    page_icon=":material/analytics:",
-    layout="centered",
-)
+# --- CSS dùng chung (cấu hình trang đặt ở app.py) ---------------------------
 
 apply_app_styles()
 
