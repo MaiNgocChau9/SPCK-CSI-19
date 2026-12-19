@@ -7,3 +7,4 @@ data/feedback.csv
 .env.local
 models/*.joblib
 .agents/
+slides/
