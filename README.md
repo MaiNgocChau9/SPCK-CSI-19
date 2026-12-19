@@ -1,8 +1,11 @@
 # SPCK-CSI-19
 
-Ứng dụng Streamlit gồm giao diện học sinh gửi phản hồi ẩn danh và giao diện giáo viên tổng hợp, phân tích phản hồi bằng cặp model UIT-VSFC (cảm xúc 3 lớp + chủ đề 4 lớp).
+**Slide:** [Canva](https://canva.link/isnumjd3oumt4zj)
 
-**Slide trình bày:** [Canva](https://canva.link/isnumjd3oumt4zj)
+[![Poster SPCK-CSI-19](docs/poster.png)](https://canva.link/isnumjd3oumt4zj)
+
+<details>
+<summary>Thông tin chi tiết</summary>
 
 ## Thành phần
 
@@ -49,6 +52,12 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 Cũng có thể nhập key trực tiếp trong tab **Báo cáo** (chỉ dùng trong phiên).
 
 ## Lưu ý
-- Hai app chạy local trên cùng máy/thư mục để dùng chung file CSV. Không đưa app public khi chưa có đăng nhập và bảo vệ dữ liệu.
-- Phản hồi cũ chưa gắn giáo viên hiển thị là `Chưa phân công`; xóa giáo viên không xóa phản hồi cũ.
-- Nhãn cảm xúc/chủ đề và báo cáo Gemini chỉ hỗ trợ tổng hợp; giáo viên nên đọc lại phản hồi gốc trước khi kết luận.
+
+- Hai app chạy local trên cùng máy/thư mục để dùng chung file CSV. Không đưa
+  app public khi chưa có đăng nhập và bảo vệ dữ liệu.
+- Phản hồi cũ chưa gắn giáo viên hiển thị là `Chưa phân công`; xóa giáo viên
+  không xóa phản hồi cũ.
+- Nhãn cảm xúc/chủ đề và báo cáo Gemini chỉ hỗ trợ tổng hợp; giáo viên nên đọc
+  lại phản hồi gốc trước khi kết luận.
+
+</details>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1600, initial-scale=1">
+<title>Poster SPCK-CSI-19</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1600px; height: 900px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f7f5ef;
+    color: #121310;
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
+  .top-rule {
+    position: absolute; left: 88px; right: 88px; top: 100px;
+    height: 1.5px; background: #121310;
+  }
+  .header {
+    position: absolute; left: 88px; right: 88px; top: 56px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .brand {
+    font-size: 18px; font-weight: 800; letter-spacing: .13em;
+  }
+  .header-note {
+    font-size: 12px; font-weight: 600; letter-spacing: .14em; color: #6a675f;
+  }
+
+  .left {
+    position: absolute; left: 88px; top: 142px; width: 560px; height: 690px;
+    display: flex; flex-direction: column;
+  }
+  .eyebrow {
+    font-size: 12px; font-weight: 700; letter-spacing: .13em; color: #0f7a45;
+  }
+  h1 {
+    margin-top: 24px;
+    font-size: 118px; line-height: .88; letter-spacing: -.055em; font-weight: 800;
+  }
+  h1 .accent {
+    display: block;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic; font-weight: 400; font-size: 126px;
+    letter-spacing: -.035em; line-height: .98;
+    color: #0f7a45; margin-left: -6px; margin-top: 12px;
+  }
+  .lede {
+    margin-top: 30px; width: 500px;
+    font-size: 20px; line-height: 1.55; color: #35352f;
+  }
+  .slide-block { margin-top: auto; padding-bottom: 8px; }
+  .slide-label {
+    font-size: 11px; font-weight: 700; letter-spacing: .16em; color: #77736a;
+  }
+  .slide-url {
+    margin-top: 8px;
+    font-size: 25px; font-weight: 800; letter-spacing: -.01em;
+    border-bottom: 2.5px solid #0f7a45; display: inline-block; padding-bottom: 3px;
+  }
+
+  .teacher {
+    position: absolute; left: 716px; top: 138px; width: 796px; height: 436px;
+    background: #ffffff; border: 1px solid #d5d0c4; border-radius: 18px;
+    box-shadow: 0 28px 60px rgba(25, 24, 19, .13);
+    padding: 25px 30px 24px;
+  }
+  .teacher-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .teacher-title { font-size: 23px; font-weight: 800; letter-spacing: -.02em; }
+  .teacher-meta { margin-top: 4px; font-size: 12px; color: #77736a; }
+  .role {
+    font-size: 10.5px; font-weight: 800; letter-spacing: .14em; color: #0f7a45;
+    padding-top: 4px;
+  }
+  .filters {
+    margin-top: 15px; display: grid; grid-template-columns: repeat(4, 1fr);
+    background: #f7f5ef; border: 1px solid #e7e2d7; border-radius: 8px; overflow: hidden;
+  }
+  .filter-cell { padding: 9px 13px; border-right: 1px solid #e7e2d7; }
+  .filter-cell:last-child { border-right: 0; }
+  .filter-label { font-size: 9px; font-weight: 700; letter-spacing: .1em; color: #8a857a; text-transform: uppercase; }
+  .filter-value { margin-top: 3px; font-size: 12.5px; font-weight: 700; color: #22231f; }
+
+  .overview { margin-top: 19px; display: flex; align-items: center; gap: 30px; }
+  .big-num { width: 186px; display: flex; align-items: baseline; gap: 10px; }
+  .big-num strong { font-size: 64px; line-height: .9; font-weight: 800; letter-spacing: -.05em; }
+  .big-num span { font-size: 12px; line-height: 1.35; color: #6a675f; }
+  .dist { flex: 1; }
+  .dist-head { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; color: #8a857a; margin-bottom: 8px; }
+  .bar { display: flex; height: 9px; border-radius: 99px; overflow: hidden; background: #e9e5dc; gap: 2px; }
+  .bar i { display: block; height: 100%; }
+  .bar .pos { width: 55%; background: #1b8a52; }
+  .bar .neg { width: 27%; background: #c4452f; }
+  .bar .unk { width: 18%; background: #b8b3a7; }
+  .legend { display: flex; gap: 18px; margin-top: 9px; font-size: 11.5px; color: #4f4d45; }
+  .legend b { color: #22231f; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  .dot.pos { background: #1b8a52; } .dot.neg { background: #c4452f; } .dot.unk { background: #b8b3a7; }
+
+  .quote-card {
+    margin-top: 18px; background: #fbfaf6; border: 1px solid #e7e2d7;
+    border-radius: 10px; padding: 14px 17px 13px;
+  }
+  .quote-top { display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: .04em; color: #8a857a; margin-bottom: 7px; }
+  .quote-text { font-size: 17px; line-height: 1.55; color: #22231f; }
+  .h-pos { background: #dff1e5; color: #0c5f36; padding: 1px 5px; border-radius: 4px; font-weight: 600; }
+  .h-neg { background: #f8ded7; color: #a4321f; padding: 1px 5px; border-radius: 4px; font-weight: 600; }
+  .tags { margin-top: 10px; display: flex; gap: 8px; }
+  .tag { font-size: 10.5px; font-weight: 700; padding: 3px 7px; border-radius: 4px; }
+  .tag.pos { background: #e8f4ec; color: #0f7a45; }
+  .tag.neg { background: #fbe9e4; color: #b23a24; }
+
+  .student {
+    position: absolute; left: 716px; top: 598px; width: 438px; height: 240px;
+    background: #ffffff; color: #121310; border: 1px solid #d5d0c4; border-radius: 16px;
+    padding: 22px 24px; box-shadow: 0 20px 44px rgba(25, 24, 19, .10);
+  }
+  .student .role { color: #0f7a45; }
+  .student-title { margin-top: 8px; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+  .student-fields { display: flex; gap: 22px; margin-top: 13px; }
+  .sf { flex: 1; border-bottom: 1px solid #e4dfd3; padding-bottom: 6px; }
+  .sf small { display: block; font-size: 9px; font-weight: 700; letter-spacing: .1em; color: #8a857a; text-transform: uppercase; }
+  .sf span { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 600; color: #22231f; }
+  .student-box {
+    margin-top: 14px; background: #f7f5ef; border: 1px solid #e7e2d7; border-radius: 7px;
+    padding: 9px 11px; font-size: 12.5px; line-height: 1.45; color: #33332f;
+  }
+  .student-btn {
+    margin-top: 13px; display: inline-block; background: #0f7a45; color: #ffffff;
+    font-size: 12px; font-weight: 800; padding: 8px 13px; border-radius: 5px;
+  }
+
+  .principle {
+    position: absolute; left: 1186px; top: 614px; width: 326px;
+  }
+  .principle .label { font-size: 10.5px; font-weight: 800; letter-spacing: .15em; color: #0f7a45; }
+  .principle p { margin-top: 12px; font-size: 25px; line-height: 1.34; font-weight: 700; letter-spacing: -.025em; }
+  .principle em {
+    font-family: Georgia, "Times New Roman", serif; font-weight: 400; color: #0f7a45;
+  }
+  .principle small { display: block; margin-top: 14px; font-size: 12px; line-height: 1.5; color: #6a675f; }
+
+  .footer {
+    display: none;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="brand">SPCK-CSI-19</div>
+    <div class="header-note">UIT-VSFC · STREAMLIT · GEMINI 3.5 FLASH LITE</div>
+  </div>
+  <div class="top-rule"></div>
+
+  <div class="left">
+    <div class="eyebrow">HỌC SINH GỬI ẨN DANH · GIÁO VIÊN TỔNG HỢP</div>
+    <h1>Phản hồi lớp học,<span class="accent">ẩn danh.</span></h1>
+    <p class="lede">Học sinh viết điều muốn nói. Hệ thống tách từng ý, gắn cảm xúc và chủ đề. Giáo viên đọc lại câu gốc trước khi kết luận.</p>
+    <div class="slide-block">
+      <div class="slide-label">SLIDE TRÌNH BÀY ↗</div>
+      <div class="slide-url">canva.link/isnumjd3oumt4zj</div>
+    </div>
+  </div>
+
+  <div class="teacher">
+    <div class="teacher-top">
+      <div>
+        <div class="teacher-title">Phản hồi lớp học</div>
+        <div class="teacher-meta">5 phản hồi · 11 ý chính · Cập nhật 20:15 12/12/2026</div>
+      </div>
+      <div class="role">GIAO DIỆN GIÁO VIÊN</div>
+    </div>
+
+    <div class="filters">
+      <div class="filter-cell"><div class="filter-label">Tháng</div><div class="filter-value">Tháng 12/2026</div></div>
+      <div class="filter-cell"><div class="filter-label">Tuần</div><div class="filter-value">Tuần 2</div></div>
+      <div class="filter-cell"><div class="filter-label">Buổi</div><div class="filter-value">Buổi 1 · 12/12</div></div>
+      <div class="filter-cell"><div class="filter-label">Giáo viên</div><div class="filter-value">Cô Lan</div></div>
+    </div>
+
+    <div class="overview">
+      <div class="big-num"><strong>11</strong><span>ý chính<br>từ 5 phản hồi</span></div>
+      <div class="dist">
+        <div class="dist-head"><span>PHÂN BỔ CẢM XÚC</span><span>ĐÃ TÁCH Ý</span></div>
+        <div class="bar"><i class="pos"></i><i class="neg"></i><i class="unk"></i></div>
+        <div class="legend">
+          <span><i class="dot pos"></i><b>6</b> tích cực</span>
+          <span><i class="dot neg"></i><b>3</b> tiêu cực</span>
+          <span><i class="dot unk"></i><b>2</b> chưa rõ</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="quote-card">
+      <div class="quote-top"><span>Phản hồi #1 · Cô Lan</span><span>12/12/2026</span></div>
+      <div class="quote-text"><span class="h-pos">Giáo viên giảng dễ hiểu</span> nhưng <span class="h-neg">bài tập tuần này hơi nhiều</span>, em không đủ thời gian hoàn thành.</div>
+      <div class="tags">
+        <span class="tag pos">Giảng viên · Tích cực</span>
+        <span class="tag neg">Bài tập · Tiêu cực</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="student">
+    <div class="role">GIAO DIỆN HỌC SINH</div>
+    <div class="student-title">Gửi phản hồi cho giáo viên</div>
+    <div class="student-fields">
+      <div class="sf"><small>Giáo viên nhận xét</small><span>Cô Lan</span></div>
+      <div class="sf"><small>Ngày học</small><span>12/12/2026</span></div>
+    </div>
+    <div class="student-box">Giáo viên giảng dễ hiểu nhưng bài tập tuần này hơi nhiều…</div>
+    <div class="student-btn">Phân tích phản hồi</div>
+  </div>
+
+  <div class="principle">
+    <div class="label">NGUYÊN TẮC</div>
+    <p><em>Không thu tên.</em> Không đăng nhập. Dữ liệu ở lại máy chạy app.</p>
+    <small>Mỗi ý được tách riêng, giữ nguyên câu gốc để giáo viên đối chiếu.</small>
+  </div>
+
+</body>
+</html>
