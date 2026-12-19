@@ -5,6 +5,5 @@ data/feedback.csv
 .streamlit/secrets.toml
 .env
 .env.local
-models/*.joblib
 .agents/
 slides/
