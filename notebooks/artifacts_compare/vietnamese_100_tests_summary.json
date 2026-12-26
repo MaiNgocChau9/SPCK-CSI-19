@@ -1,0 +1,79 @@
+{
+  "total_tests": 100,
+  "total_pairs": 50,
+  "note": "100 câu tự tạo; nhãn kỳ vọng do người kiểm tra gán. Không phải tập đánh giá chính thức.",
+  "overall": {
+    "lr": {
+      "sentiment": {
+        "accuracy": 0.66,
+        "macro_f1": 0.6187403993855607
+      },
+      "topic": {
+        "accuracy": 0.8,
+        "macro_f1": 0.7582325160121628
+      }
+    },
+    "nn": {
+      "sentiment": {
+        "accuracy": 0.64,
+        "macro_f1": 0.6107172960798132
+      },
+      "topic": {
+        "accuracy": 0.59,
+        "macro_f1": 0.5872729546678981
+      }
+    }
+  },
+  "by_style": {
+    "full": {
+      "lr": {
+        "sentiment": {
+          "accuracy": 0.66,
+          "macro_f1": 0.6029624753127057
+        },
+        "topic": {
+          "accuracy": 0.82,
+          "macro_f1": 0.7544642857142857
+        }
+      },
+      "nn": {
+        "sentiment": {
+          "accuracy": 0.6,
+          "macro_f1": 0.5143114717151228
+        },
+        "topic": {
+          "accuracy": 0.68,
+          "macro_f1": 0.6836805555555555
+        }
+      }
+    },
+    "abbrev": {
+      "lr": {
+        "sentiment": {
+          "accuracy": 0.66,
+          "macro_f1": 0.6345183234584156
+        },
+        "topic": {
+          "accuracy": 0.78,
+          "macro_f1": 0.7547682709447415
+        }
+      },
+      "nn": {
+        "sentiment": {
+          "accuracy": 0.68,
+          "macro_f1": 0.6720085470085472
+        },
+        "topic": {
+          "accuracy": 0.5,
+          "macro_f1": 0.47351841283191154
+        }
+      }
+    }
+  },
+  "prediction_changes_between_full_and_abbrev": {
+    "lr_sentiment": 10,
+    "lr_topic": 6,
+    "nn_sentiment": 12,
+    "nn_topic": 13
+  }
+}

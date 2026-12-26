@@ -1,0 +1,101 @@
+﻿id,pair_id,style,text,expected_sentiment,expected_topic,lr_sentiment,lr_sentiment_probability,nn_sentiment,nn_sentiment_probability,lr_topic,lr_topic_probability,nn_topic,nn_topic_probability,lr_sentiment_correct,nn_sentiment_correct,lr_topic_correct,nn_topic_correct
+1,1,full,Thầy giảng bài rất nhiệt tình và dễ hiểu.,positive,lecturer,positive,0.999146,positive,0.996533,lecturer,0.999396,lecturer,0.93829,1,1,1,1
+2,1,abbrev,"thầy nhiệt tình, giảng dễ hiểu, mk thích.",positive,lecturer,positive,0.999535,positive,0.990875,lecturer,0.997848,lecturer,0.930238,1,1,1,1
+3,2,full,Cô giải đáp thắc mắc nhanh và tận tình.,positive,lecturer,positive,0.908291,positive,0.934213,lecturer,0.929702,lecturer,0.857686,1,1,1,1
+4,2,abbrev,"cô tl nhanh, tận tình, mik thích.",positive,lecturer,positive,0.976202,positive,0.881087,lecturer,0.898529,lecturer,0.768415,1,1,1,1
+5,3,full,Giảng viên cho ví dụ thực tế nên em rất dễ hiểu bài.,positive,lecturer,positive,0.952363,positive,0.843877,lecturer,0.871173,lecturer,0.67987,1,1,1,1
+6,3,abbrev,"gv cho ví dụ thực tế, mk hiểu bài lắm.",positive,lecturer,positive,0.720313,neutral,0.394994,training_program,0.46351,others,0.331109,1,0,0,0
+7,4,full,"Thầy giảng hay, có nhiều ví dụ sinh động.",positive,lecturer,positive,0.954496,positive,0.811354,lecturer,0.91874,lecturer,0.737597,1,1,1,1
+8,4,abbrev,"thầy giảng hay, ví dụ sinh động cx nhiều.",positive,lecturer,positive,0.938955,positive,0.792014,lecturer,0.940151,lecturer,0.765728,1,1,1,1
+9,5,full,"Cô nhiệt tình, gần gũi với sinh viên.",positive,lecturer,positive,0.996264,positive,0.979734,lecturer,0.926685,lecturer,0.85691,1,1,1,1
+10,5,abbrev,"cô nhiệt tình, gần gũi vs sv.",positive,lecturer,positive,0.995554,positive,0.970009,lecturer,0.851457,lecturer,0.792907,1,1,1,1
+11,6,full,"Thầy giảng quá nhanh, em không theo kịp bài.",negative,lecturer,negative,0.947521,negative,0.844803,lecturer,0.826341,lecturer,0.67866,1,1,1,1
+12,6,abbrev,"thầy giảng nhanh quá, mk k theo kịp.",negative,lecturer,negative,0.841058,negative,0.785598,lecturer,0.961579,lecturer,0.674073,1,1,1,1
+13,7,full,Cô không trả lời câu hỏi của sinh viên.,negative,lecturer,negative,0.705464,negative,0.667638,lecturer,0.918354,lecturer,0.546913,1,1,1,1
+14,7,abbrev,cô k tl câu hỏi của sv.,negative,lecturer,positive,0.723127,neutral,0.521264,lecturer,0.807936,others,0.371093,0,0,1,0
+15,8,full,"Giảng viên giảng mơ hồ, em không hiểu ý.",negative,lecturer,negative,0.869184,negative,0.698718,lecturer,0.78226,lecturer,0.667472,1,1,1,1
+16,8,abbrev,"gv giảng mơ hồ, mk bik gì cả.",negative,lecturer,negative,0.713122,negative,0.559177,others,0.354836,others,0.383402,1,1,0,0
+17,9,full,Thầy ít tương tác với sinh viên trong giờ học.,negative,lecturer,negative,0.868323,negative,0.689805,lecturer,0.943878,lecturer,0.630092,1,1,1,1
+18,9,abbrev,thầy ít tương tác vs sv lắm.,negative,lecturer,negative,0.897424,negative,0.664095,lecturer,0.912623,lecturer,0.51629,1,1,1,1
+19,10,full,Thầy có đăng bài giảng lên hệ thống không?,neutral,lecturer,neutral,0.502868,negative,0.51803,lecturer,0.911565,lecturer,0.57751,1,0,1,1
+20,10,abbrev,thầy có đăng bài giảng lên hệ thống k?,neutral,lecturer,neutral,0.504588,neutral,0.502249,lecturer,0.922159,lecturer,0.605582,1,1,1,1
+21,11,full,Cô giải đáp thắc mắc vào giờ nào?,neutral,lecturer,positive,0.650499,neutral,0.415052,lecturer,0.758804,lecturer,0.53933,0,1,1,1
+22,11,abbrev,cô tl thắc mắc vào giờ j?,neutral,lecturer,positive,0.516506,neutral,0.476256,lecturer,0.688853,lecturer,0.47467,0,1,1,1
+23,12,full,Giảng viên có lịch tư vấn không?,neutral,lecturer,negative,0.647636,negative,0.562899,lecturer,0.703996,others,0.355253,0,0,1,0
+24,12,abbrev,gv có lịch tư vấn k?,neutral,lecturer,neutral,0.444965,neutral,0.558289,others,0.6516,others,0.417688,1,1,0,0
+25,13,full,Cô giảng dễ hiểu và rất kiên nhẫn.,positive,lecturer,positive,0.979568,positive,0.966178,lecturer,0.86415,lecturer,0.747653,1,1,1,1
+26,13,abbrev,"cô giảng dễ hiểu, kiên nhẫn lắm.",positive,lecturer,positive,0.914529,positive,0.801355,lecturer,0.873069,lecturer,0.731924,1,1,1,1
+27,14,full,Thầy phê bình sinh viên trước lớp khiến em ngại phát biểu.,negative,lecturer,neutral,0.436574,neutral,0.455562,lecturer,0.513609,lecturer,0.677952,0,0,1,1
+28,14,abbrev,"thầy phê bình sv trước lớp, mk ngại phát biểu.",negative,lecturer,neutral,0.60047,neutral,0.535232,lecturer,0.605084,lecturer,0.581496,0,0,1,1
+29,15,full,Thầy có yêu cầu đọc tài liệu trước buổi học không?,neutral,lecturer,negative,0.765044,negative,0.705873,lecturer,0.610852,others,0.340196,0,0,1,0
+30,15,abbrev,thầy có yêu cầu đọc tài liệu trước buổi học k?,neutral,lecturer,negative,0.594203,negative,0.539927,lecturer,0.642332,lecturer,0.336952,0,0,1,1
+31,16,full,"Bài tập về nhà nhiều, em không đủ thời gian hoàn thành.",negative,training_program,negative,0.519482,negative,0.705198,training_program,0.64349,training_program,0.398563,1,1,1,1
+32,16,abbrev,"bài tập nhiều, mk ko đủ thời gian làm r.",negative,training_program,negative,0.489333,negative,0.526097,training_program,0.927835,training_program,0.379919,1,1,1,1
+33,17,full,Đề thi lần này quá khó so với kiến thức đã học.,negative,training_program,negative,0.891081,negative,0.86123,training_program,0.953467,training_program,0.418822,1,1,1,1
+34,17,abbrev,"đề thi khó quá, mk k biết làm.",negative,training_program,negative,0.977006,negative,0.843323,training_program,0.649045,others,0.400753,1,1,1,0
+35,18,full,Bài giảng có nhiều ví dụ giúp em dễ hiểu bài.,positive,training_program,positive,0.964461,positive,0.951816,training_program,0.458554,lecturer,0.676295,1,1,1,0
+36,18,abbrev,"bài giảng có ví dụ, mik dễ hiểu lắm.",positive,training_program,positive,0.880046,positive,0.78042,training_program,0.57312,lecturer,0.623298,1,1,1,0
+37,19,full,Chương trình học được sắp xếp hợp lý.,positive,training_program,negative,0.524981,negative,0.555441,training_program,0.854266,others,0.370702,0,0,1,0
+38,19,abbrev,"chương trình học hợp lý, mk thích.",positive,training_program,positive,0.618333,neutral,0.494273,training_program,0.84405,others,0.38751,1,0,1,0
+39,20,full,Lượng bài tập quá nhiều khiến em bị quá tải.,negative,training_program,negative,0.955868,negative,0.917554,training_program,0.561793,others,0.363914,1,1,1,0
+40,20,abbrev,"bài tập nhiều het, mk bị quá tải.",negative,training_program,negative,0.896104,negative,0.770371,training_program,0.82258,others,0.384216,1,1,1,0
+41,21,full,Em muốn hỏi lịch thi cuối kỳ vào lúc nào?,neutral,training_program,neutral,0.54232,negative,0.489951,training_program,0.540433,others,0.389815,1,0,1,0
+42,21,abbrev,lịch thi cuối kỳ vào lúc nào?,neutral,training_program,negative,0.497562,negative,0.548903,training_program,0.656449,others,0.401193,0,0,1,0
+43,22,full,Sinh viên cần nộp bài tập trước thứ Hai không?,neutral,training_program,negative,0.974323,negative,0.883359,training_program,0.727698,others,0.340238,0,0,1,0
+44,22,abbrev,cần nộp bài tập trước thứ Hai k?,neutral,training_program,negative,0.899173,negative,0.76302,training_program,0.85578,others,0.372911,0,0,1,0
+45,23,full,Giáo trình đầy đủ và dễ tra cứu.,positive,training_program,positive,0.612267,positive,0.844144,training_program,0.594364,others,0.372281,1,1,1,0
+46,23,abbrev,"giáo trình đầy đủ, dễ tra cứu lắm.",positive,training_program,positive,0.543666,positive,0.665939,training_program,0.617896,others,0.364615,1,1,1,0
+47,24,full,Nội dung môn học thay đổi liên tục gây khó khăn cho sinh viên.,negative,training_program,negative,0.956155,negative,0.969107,training_program,0.931971,training_program,0.432456,1,1,1,1
+48,24,abbrev,"nội dung thay đổi liên tục, mk khó theo.",negative,training_program,negative,0.964346,negative,0.892775,training_program,0.80105,others,0.37927,1,1,1,0
+49,25,full,Buổi thực hành giúp em hiểu rõ hơn lý thuyết.,positive,training_program,positive,0.417011,negative,0.575847,training_program,0.73843,training_program,0.376092,1,0,1,1
+50,25,abbrev,thực hành giúp mk hiểu lý thuyết hơn r.,positive,training_program,negative,0.643675,negative,0.581378,training_program,0.878586,others,0.371974,0,0,1,0
+51,26,full,"Bài tập quá khó, em không biết bắt đầu từ đâu.",negative,training_program,negative,0.938845,negative,0.905911,training_program,0.649392,others,0.375089,1,1,1,0
+52,26,abbrev,"bài tập khó quá, mk k biết bắt đầu từ đâu.",negative,training_program,negative,0.933615,negative,0.878268,training_program,0.819067,others,0.365529,1,1,1,0
+53,27,full,Em có thể nộp bài muộn một ngày được không?,neutral,training_program,negative,0.953584,negative,0.672235,training_program,0.426785,others,0.398082,0,0,1,0
+54,27,abbrev,nộp bài muộn một ngày có dc k?,neutral,training_program,negative,0.749342,negative,0.509806,training_program,0.462058,others,0.391797,0,0,1,0
+55,28,full,Thầy cho nhiều bài tập thực tế rất hữu ích.,positive,training_program,positive,0.94679,positive,0.917506,lecturer,0.888934,lecturer,0.569525,1,1,0,0
+56,28,abbrev,"thầy cho bài tập thực tế, hữu ích lắm.",positive,training_program,positive,0.803306,positive,0.577243,lecturer,0.892811,lecturer,0.510914,1,1,0,0
+57,29,full,Lịch học bù được thông báo khi nào?,neutral,training_program,negative,0.800035,negative,0.613565,training_program,0.547135,others,0.393469,0,0,1,0
+58,29,abbrev,lịch học bù được thông báo khi nào?,neutral,training_program,negative,0.800035,negative,0.613565,training_program,0.547135,others,0.393469,0,0,1,0
+59,30,full,Đề cương môn học thiếu nhiều nội dung quan trọng.,negative,training_program,negative,0.9087,negative,0.783932,training_program,0.961675,training_program,0.435174,1,1,1,1
+60,30,abbrev,đề cương thiếu nhiều nội dung quan trọng.,negative,training_program,negative,0.905882,negative,0.74,training_program,0.873131,others,0.36809,1,1,1,0
+61,31,full,"Phòng học nóng, máy lạnh hỏng và wifi yếu.",negative,facility,negative,0.862631,negative,0.848921,facility,0.998971,facility,0.673925,1,1,1,1
+62,31,abbrev,"phòng nóng, máy lạnh hư, wifi yếu.",negative,facility,negative,0.761737,negative,0.847153,facility,0.999171,facility,0.634676,1,1,1,1
+63,32,full,"Phòng học rộng, máy lạnh mát và wifi mạnh.",positive,facility,negative,0.715385,negative,0.732352,facility,0.99942,facility,0.603652,0,0,1,1
+64,32,abbrev,"phòng rộng, máy lạnh mát, wifi mạnh.",positive,facility,negative,0.614441,negative,0.728337,facility,0.9987,facility,0.539903,0,0,1,1
+65,33,full,Máy tính trong phòng thực hành chạy rất chậm.,negative,facility,negative,0.884712,negative,0.707729,facility,0.993939,facility,0.591635,1,1,1,1
+66,33,abbrev,"máy tính chạy chậm quá, mk k làm dc.",negative,facility,negative,0.903421,negative,0.738593,facility,0.806695,others,0.36916,1,1,1,0
+67,34,full,Phòng máy tính được trang bị đầy đủ và sạch sẽ.,positive,facility,neutral,0.489113,negative,0.62947,facility,0.999311,facility,0.728625,0,0,1,1
+68,34,abbrev,"phòng máy đầy đủ, sạch sẽ lắm.",positive,facility,negative,0.405284,negative,0.586232,facility,0.995052,facility,0.471118,0,0,1,1
+69,35,full,Wifi trong phòng học thường bị mất kết nối.,negative,facility,negative,0.964415,negative,0.873795,facility,0.993437,facility,0.555999,1,1,1,1
+70,35,abbrev,wifi hay mất kết nối lắm.,negative,facility,negative,0.779246,negative,0.607002,others,0.409288,others,0.415645,1,1,0,0
+71,36,full,Phòng học có điều hòa không?,neutral,facility,negative,0.767108,negative,0.504348,facility,0.881816,others,0.369803,0,0,1,0
+72,36,abbrev,phòng học có điều hòa k?,neutral,facility,negative,0.50125,neutral,0.538289,facility,0.908754,others,0.377076,0,1,1,0
+73,37,full,Phòng vệ sinh không được vệ sinh thường xuyên.,negative,facility,negative,0.85599,negative,0.818949,facility,0.638089,others,0.366194,1,1,1,0
+74,37,abbrev,"phòng vệ sinh bẩn quá, k được vệ sinh.",negative,facility,negative,0.748754,negative,0.826249,facility,0.70599,others,0.358518,1,1,1,0
+75,38,full,Phòng thực hành có đủ máy cho sinh viên sử dụng.,positive,facility,negative,0.833786,negative,0.769257,facility,0.986958,facility,0.565265,0,0,1,1
+76,38,abbrev,phòng thực hành đủ máy cho sv dùng.,positive,facility,negative,0.745473,negative,0.689071,facility,0.99359,facility,0.580567,0,0,1,1
+77,39,full,Máy in ở phòng máy có hoạt động không?,neutral,facility,negative,0.804642,negative,0.831193,facility,0.988719,facility,0.63161,0,0,1,1
+78,39,abbrev,máy in có hoạt động k?,neutral,facility,neutral,0.536176,neutral,0.494239,facility,0.481209,others,0.404583,1,1,1,0
+79,40,full,Phòng học quá ồn nên em không tập trung được.,negative,facility,negative,0.995306,negative,0.953854,facility,0.770652,facility,0.434848,1,1,1,1
+80,40,abbrev,"phòng ồn quá, mk k tập trung dc.",negative,facility,negative,0.916598,negative,0.786085,facility,0.901534,others,0.374311,1,1,1,0
+81,41,full,Em muốn hỏi thủ tục đăng ký môn học ở đâu?,neutral,others,neutral,0.595114,negative,0.472371,training_program,0.53182,others,0.389984,1,0,0,1
+82,41,abbrev,đăng ký môn học ở đâu?,neutral,others,neutral,0.761816,neutral,0.479474,training_program,0.676305,others,0.397789,1,1,0,1
+83,42,full,Nhân viên thư viện hướng dẫn rất nhiệt tình.,positive,others,positive,0.960595,positive,0.971142,lecturer,0.751657,lecturer,0.787492,1,1,0,0
+84,42,abbrev,"nv thư viện tl nhiệt tình, mk thích.",positive,others,positive,0.933916,positive,0.908414,others,0.521143,lecturer,0.613788,1,1,1,0
+85,43,full,Canteen phục vụ chậm và thức ăn không ngon.,negative,others,negative,0.878928,negative,0.672073,lecturer,0.351573,others,0.404562,1,1,0,1
+86,43,abbrev,"canteen phục vụ chậm, đồ ăn k ngon.",negative,others,negative,0.640071,negative,0.545677,others,0.455088,others,0.413435,1,1,1,1
+87,44,full,Mình cần đăng ký thẻ thư viện ở đâu?,neutral,others,negative,0.546528,negative,0.736513,others,0.562324,others,0.401132,0,0,1,1
+88,44,abbrev,đăng ký thẻ thư viện ở đâu?,neutral,others,neutral,0.609032,neutral,0.505077,others,0.625154,others,0.416926,1,1,1,1
+89,45,full,"Nhà ăn sạch sẽ, giá cả hợp lý.",positive,others,neutral,0.444792,neutral,0.511459,others,0.404236,others,0.405855,0,0,1,1
+90,45,abbrev,"nhà ăn sạch, giá hợp lý lắm.",positive,others,negative,0.349384,negative,0.547706,others,0.392848,others,0.409143,0,0,1,1
+91,46,full,Xe buýt đưa đón sinh viên thường xuyên bị trễ.,negative,others,negative,0.859967,negative,0.784057,lecturer,0.612163,others,0.374077,1,1,0,1
+92,46,abbrev,xe buýt hay trễ lắm.,negative,others,negative,0.778496,negative,0.502767,lecturer,0.511884,others,0.381632,1,1,0,1
+93,47,full,Phòng hành chính làm việc vào giờ nào?,neutral,others,negative,0.64803,negative,0.670043,facility,0.431279,others,0.376217,0,0,0,1
+94,47,abbrev,phòng hành chính làm giờ nào?,neutral,others,negative,0.705941,negative,0.600735,facility,0.722324,others,0.387369,0,0,0,1
+95,48,full,Nhân viên hỗ trợ sinh viên giải quyết vấn đề rất nhanh.,positive,others,positive,0.680005,positive,0.562909,lecturer,0.693546,lecturer,0.548309,1,1,0,0
+96,48,abbrev,"nv hỗ trợ nhanh, giải quyết vấn đề gọn.",positive,others,negative,0.46161,negative,0.431403,lecturer,0.491129,others,0.372328,0,0,0,1
+97,49,full,Em muốn hỏi lịch cấp bằng tốt nghiệp.,neutral,others,positive,0.579407,positive,0.520618,training_program,0.373844,others,0.405456,0,0,0,1
+98,49,abbrev,lịch cấp bằng tốt nghiệp là khi nào?,neutral,others,positive,0.468333,neutral,0.483012,training_program,0.531531,others,0.401375,0,1,0,1
+99,50,full,Thủ tục đăng ký quá phức tạp và mất nhiều thời gian.,negative,others,negative,0.9099,negative,0.921606,training_program,0.573853,others,0.364147,1,1,0,1
+100,50,abbrev,"thủ tục phức tạp, mk mất nhiều thời gian.",negative,others,negative,0.877611,negative,0.848497,training_program,0.484179,others,0.370898,1,1,0,1

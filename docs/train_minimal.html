@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tài liệu giải thích cách huấn luyện hai mô hình trong notebooks/train_minimal.ipynb.">
+  <title>Tài liệu: Huấn luyện model trong train_minimal.ipynb</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 40px 24px 64px;
+      background: #ffffff;
+      color: #222222;
+      font-family: "Segoe UI", "Noto Sans", Arial, sans-serif;
+      font-size: 17px;
+      line-height: 1.75;
+    }
+    h1, h2, h3 {
+      color: #111111;
+      font-family: "Segoe UI", Arial, sans-serif;
+      line-height: 1.3;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-size: 2rem;
+    }
+    h2 {
+      margin: 2.2em 0 0.6em;
+      padding-bottom: 0.25em;
+      border-bottom: 1px solid #bbbbbb;
+      font-size: 1.45rem;
+    }
+    h3 {
+      margin: 1.6em 0 0.4em;
+      font-size: 1.12rem;
+    }
+    p { margin: 0.7em 0; }
+    ul, ol { padding-left: 1.5em; }
+    li { margin: 0.35em 0; }
+    a { color: #0645ad; }
+    .metadata {
+      margin-bottom: 28px;
+      padding-bottom: 18px;
+      border-bottom: 2px solid #333333;
+      color: #555555;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 0.9rem;
+    }
+    .metadata p { margin: 0.25em 0; }
+    code {
+      padding: 1px 4px;
+      background: #f3f3f3;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.9em;
+    }
+    pre {
+      margin: 1em 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      border: 1px solid #dddddd;
+      background: #f6f6f6;
+      white-space: pre-wrap;
+    }
+    pre code {
+      padding: 0;
+      background: transparent;
+      font-size: 0.88rem;
+    }
+    table {
+      width: 100%;
+      margin: 1em 0;
+      border-collapse: collapse;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 8px 10px;
+      border: 1px solid #bbbbbb;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f0f0f0; }
+    blockquote {
+      margin: 1em 0;
+      padding-left: 1em;
+      border-left: 3px solid #999999;
+      color: #444444;
+    }
+    hr {
+      margin: 2em 0;
+      border: 0;
+      border-top: 1px solid #cccccc;
+    }
+    .answer-key {
+      margin-top: 1.5em;
+      padding-top: 0.5em;
+      border-top: 1px solid #cccccc;
+    }
+    @media (max-width: 600px) {
+      body { padding: 24px 16px 40px; font-size: 16px; }
+      h1 { font-size: 1.7rem; }
+      table { font-size: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+  <article>
+    <header class="metadata">
+      <h1>Huấn luyện model trong <code>train_minimal.ipynb</code></h1>
+      <p>Tài liệu giải thích · Dữ liệu UIT-VSFC</p>
+      <p>Nguồn: <a href="../notebooks/train_minimal.ipynb">notebooks/train_minimal.ipynb</a></p>
+    </header>
+
+    <section>
+      <h2>1. Mục đích của notebook</h2>
+      <p>Notebook huấn luyện <strong>hai mô hình độc lập</strong> trên bộ dữ liệu phản hồi của sinh viên:</p>
+      <ul>
+        <li><strong>Sentiment:</strong> dự đoán cảm xúc <code>negative</code>, <code>neutral</code> hoặc <code>positive</code>.</li>
+        <li><strong>Topic:</strong> dự đoán chủ đề <code>lecturer</code>, <code>training_program</code>, <code>facility</code> hoặc <code>others</code>.</li>
+      </ul>
+      <p>Cả hai tác vụ dùng cùng cấu trúc pipeline: <strong>TF-IDF → Logistic Regression</strong>. Điểm khác nhau là cột nhãn mà mô hình học.</p>
+    </section>
+
+    <section>
+      <h2>2. Luồng xử lý tổng quát</h2>
+      <p>Điều cần nhớ là mô hình không nhận trực tiếp một câu văn. Câu văn phải được chuyển thành số trước:</p>
+      <ol>
+        <li>Đọc câu phản hồi từ cột <code>text</code>.</li>
+        <li>Dùng TF-IDF để tạo các đặc trưng số từ văn bản.</li>
+        <li>Đưa vector số và nhãn vào Logistic Regression để huấn luyện.</li>
+        <li>Dùng <code>predict</code> để dự đoán nhãn cho dữ liệu mới.</li>
+      </ol>
+      <p><strong>TF-IDF</strong> phụ trách phần biến văn bản thành số. <strong>Logistic Regression</strong> phụ trách phần học mối quan hệ giữa các đặc trưng và nhãn.</p>
+    </section>
+
+    <section>
+      <h2>3. Huấn luyện theo từng bước</h2>
+
+      <h3>3.1. Đọc dữ liệu và chia tập</h3>
+      <p>CSV có các cột <code>split</code>, <code>text</code>, <code>sentiment</code> và <code>topic</code>. Cột <code>split</code> chia dữ liệu thành <code>train</code>, <code>validation</code> và <code>test</code>.</p>
+      <pre><code>df = pd.read_csv(DATA_PATH, encoding="utf-8")</code></pre>
+      <p>Chỉ tập <code>train</code> được dùng để học. Hai tập còn lại dùng để kiểm tra mô hình.</p>
+
+      <h3>3.2. Biến văn bản thành số bằng TF-IDF</h3>
+      <p>Bạn đã biết tokenizer. Ở đây cần phân biệt: notebook không dùng <code>Tokenizer</code> của Keras. Nó dùng <code>TfidfVectorizer</code> của scikit-learn, vừa tách văn bản thành từ hoặc mảnh ký tự, vừa tính trọng số TF-IDF.</p>
+      <p>Nôm na, TF-IDF cho mỗi đặc trưng một trọng số dựa trên hai yếu tố: mức xuất hiện trong câu và mức hiếm của đặc trưng đó trong tập train.</p>
+      <table>
+        <thead>
+          <tr><th>Bộ đặc trưng</th><th>Cài đặt trong notebook</th><th>Ý nghĩa</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Word TF-IDF</td>
+            <td><code>analyzer="word"</code><br><code>ngram_range=(1, 2)</code></td>
+            <td>Lấy từ đơn và cặp hai từ liền nhau.</td>
+          </tr>
+          <tr>
+            <td>Char TF-IDF</td>
+            <td><code>analyzer="char"</code><br><code>ngram_range=(2, 5)</code></td>
+            <td>Lấy các mảnh 2–5 ký tự, hữu ích khi có viết tắt hoặc sai chính tả.</td>
+          </tr>
+          <tr>
+            <td>Gộp hai bộ</td>
+            <td><code>FeatureUnion</code></td>
+            <td>Nối word features và char features thành một vector đầu vào.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>Các tham số <code>min_df=2</code>, <code>max_features=120_000</code> và <code>sublinear_tf=True</code> lần lượt giúp bỏ đặc trưng quá hiếm, giới hạn số char features và giảm ảnh hưởng của từ lặp quá nhiều.</p>
+
+      <h3>3.3. Pipeline và Logistic Regression</h3>
+      <p><code>Pipeline</code> nối hai bước: biến đổi TF-IDF và phân loại. Khi gọi <code>fit</code>, pipeline tự chạy cả hai bước trên tập train. Logistic Regression học trọng số cho từng đặc trưng để đưa ra điểm cho mỗi lớp.</p>
+      <pre><code>model = build_classifier()
+model.fit(
+    splits["train"]["text"],
+    splits["train"][target],
+)</code></pre>
+      <p>Trong đó <code>target</code> là <code>sentiment</code> hoặc <code>topic</code>. Vì vậy vòng lặp tạo một model mới cho mỗi tác vụ, chứ không phải một model trả hai nhãn cùng lúc.</p>
+      <ul>
+        <li><code>class_weight="balanced"</code>: tăng trọng số cho lớp ít mẫu.</li>
+        <li><code>max_iter=1_500</code>: giới hạn số vòng lặp tối đa để tìm hội tụ.</li>
+        <li><code>random_state=17</code>: cố định yếu tố ngẫu nhiên.</li>
+      </ul>
+
+      <h3>3.4. Dự đoán và đánh giá</h3>
+      <p>Sau khi học, notebook gọi <code>predict</code> trên validation và test:</p>
+      <pre><code>predicted = model.predict(frame["text"])</code></pre>
+      <p>Không gọi <code>fit</code> trên hai tập này. <code>validation</code> dùng để theo dõi trong quá trình làm; <code>test</code> dùng cho kết quả đánh giá cuối.</p>
+    </section>
+
+    <section>
+      <h2>4. Ví dụ một dòng dữ liệu</h2>
+      <p>Xét một dòng thuộc tập train trong <code>data/uit_vsfc_all.csv</code>:</p>
+      <blockquote>nhiệt tình giảng dạy , gần gũi với sinh viên .</blockquote>
+      <p>Nhãn thật trong CSV là:</p>
+      <ul>
+        <li><code>sentiment = 2</code> → <code>positive</code>.</li>
+        <li><code>topic = 0</code> → <code>lecturer</code>.</li>
+      </ul>
+      <p>Khi đi qua pipeline, văn bản được tách thành các đơn vị từ hoặc ký tự. Word TF-IDF có thể tạo đặc trưng như <code>nhiệt</code>, <code>giảng</code>, <code>giảng dạy</code>; char TF-IDF tạo các mảnh ký tự. Sau đó Logistic Regression kết hợp các đặc trưng để chấm điểm từng lớp.</p>
+      <p><em>Đây là ví dụ minh họa luồng xử lý, không phải kết quả dự đoán đã chạy của notebook.</em></p>
+    </section>
+
+    <section>
+      <h2>5. Đánh giá model</h2>
+      <p>Notebook tính các chỉ số trên validation và test:</p>
+      <table>
+        <thead>
+          <tr><th>Chỉ số</th><th>Cách đọc đơn giản</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>accuracy</code></td><td>Tỉ lệ câu đoán đúng trên toàn tập.</td></tr>
+          <tr><td><code>macro-F1</code></td><td>Trung bình F1 của từng lớp, không để lớp đông mẫu áp đảo lớp ít mẫu.</td></tr>
+          <tr><td><code>precision</code></td><td>Trong các câu model chọn lớp X, bao nhiêu câu đoán đúng?</td></tr>
+          <tr><td><code>recall</code></td><td>Trong các câu thật thuộc lớp X, model bắt được bao nhiêu?</td></tr>
+          <tr><td><code>support</code></td><td>Số câu thật sự thuộc lớp đó trong tập đang xét.</td></tr>
+        </tbody>
+      </table>
+      <p>Trong tập train của CSV này, <code>positive</code> có 5 643 dòng, <code>negative</code> có 5 325 dòng, còn <code>neutral</code> chỉ có 458 dòng. Vì dữ liệu lệch lớp, <code>class_weight="balanced"</code> và <code>macro-F1</code> là hai điểm đáng chú ý.</p>
+    </section>
+
+    <section>
+      <h2>6. Lưu và sử dụng model</h2>
+      <p>Sau khi huấn luyện, <code>joblib.dump</code> lưu pipeline đã học, gồm cả vectorizer và classifier. Notebook tạo:</p>
+      <ul>
+        <li><code>sentiment_model.joblib</code> và <code>topic_model.joblib</code>.</li>
+        <li><code>metrics.json</code> để lưu kết quả đánh giá.</li>
+        <li><code>labels.json</code> để lưu ánh xạ mã lớp sang tên lớp.</li>
+        <li><code>uit_vsfc_two_models.zip</code> để đóng gói các file.</li>
+      </ul>
+      <p>Khi dự đoán một câu mới, <code>predict_proba</code> trả xác suất từng lớp. Cần dùng <code>classes_</code> để biết thứ tự lớp tương ứng với các cột xác suất:</p>
+      <pre><code>probabilities = model.predict_proba([text])[0]
+classes = model.named_steps["classifier"].classes_</code></pre>
+    </section>
+
+    <section>
+      <h2>7. Những điểm cần nhớ</h2>
+      <ol>
+        <li>TF-IDF chỉ biến văn bản thành đặc trưng số; nó không phải phần học quy luật.</li>
+        <li>Logistic Regression học từ vector số và nhãn trên tập train.</li>
+        <li>Validation và test chỉ dùng để dự đoán và đánh giá, không dùng để huấn luyện.</li>
+        <li>Sentiment và topic là hai model riêng, dù dùng chung cấu trúc pipeline.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>8. Tự kiểm tra</h2>
+      <ol>
+        <li>Nếu đổi <code>target</code> từ <code>sentiment</code> sang <code>topic</code>, điều gì thay đổi?</li>
+        <li>Vì sao không gọi <code>fit</code> trên tập test?</li>
+        <li><code>classes_</code> dùng để làm gì khi đọc kết quả <code>predict_proba</code>?</li>
+      </ol>
+      <div class="answer-key">
+        <p><strong>Gợi ý trả lời:</strong></p>
+        <ol>
+          <li>Chỉ cột nhãn và bộ ánh xạ tên lớp thay đổi; pipeline vẫn giống nhau, nhưng model học một nhiệm vụ khác.</li>
+          <li>Test phải là dữ liệu chưa thấy để ước lượng hiệu năng cuối của model.</li>
+          <li>Nó cho biết thứ tự lớp tương ứng với các cột trong kết quả <code>predict_proba</code>.</li>
+        </ol>
+      </div>
+    </section>
+
+    <footer>
+      <hr>
+      <p>Nguồn: <a href="../notebooks/train_minimal.ipynb">notebooks/train_minimal.ipynb</a> · Dữ liệu: <a href="../data/uit_vsfc_all.csv">data/uit_vsfc_all.csv</a></p>
+      <p>Tài liệu giải thích, không phải báo cáo kết quả chạy lại notebook.</p>
+    </footer>
+  </article>
+</body>
+</html>

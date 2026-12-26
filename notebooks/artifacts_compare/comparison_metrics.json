@@ -1,0 +1,58 @@
+[
+  {
+    "target": "sentiment",
+    "model": "TF-IDF + Logistic Regression",
+    "split": "validation",
+    "accuracy": 0.8913455464308275,
+    "macro_f1": 0.7632709385754648
+  },
+  {
+    "target": "sentiment",
+    "model": "TF-IDF + Logistic Regression",
+    "split": "test",
+    "accuracy": 0.8815540113708149,
+    "macro_f1": 0.7477736491959619
+  },
+  {
+    "target": "sentiment",
+    "model": "Embedding + Neural Network",
+    "split": "validation",
+    "accuracy": 0.8540745420088439,
+    "macro_f1": 0.7121233066651835
+  },
+  {
+    "target": "sentiment",
+    "model": "Embedding + Neural Network",
+    "split": "test",
+    "accuracy": 0.8452305748578648,
+    "macro_f1": 0.713881547664006
+  },
+  {
+    "target": "topic",
+    "model": "TF-IDF + Logistic Regression",
+    "split": "validation",
+    "accuracy": 0.8332280480101074,
+    "macro_f1": 0.7350151207550706
+  },
+  {
+    "target": "topic",
+    "model": "TF-IDF + Logistic Regression",
+    "split": "test",
+    "accuracy": 0.8240682248894504,
+    "macro_f1": 0.7380678906260302
+  },
+  {
+    "target": "topic",
+    "model": "Embedding + Neural Network",
+    "split": "validation",
+    "accuracy": 0.7561591914087177,
+    "macro_f1": 0.6414356113847393
+  },
+  {
+    "target": "topic",
+    "model": "Embedding + Neural Network",
+    "split": "test",
+    "accuracy": 0.7476310802274163,
+    "macro_f1": 0.6424955038798682
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "max_words": 10000,
+  "max_len": 100,
+  "embedding_dim": 128,
+  "labels": {
+    "sentiment": {
+      "0": "negative",
+      "1": "neutral",
+      "2": "positive"
+    },
+    "topic": {
+      "0": "lecturer",
+      "1": "training_program",
+      "2": "facility",
+      "3": "others"
+    }
+  }
+}
