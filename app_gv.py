@@ -19,9 +19,7 @@
 # giáo viên, bảng màu và cách trình bày số liệu).
 
 import os
-from datetime import date
 import html
-import uuid
 
 import pandas as pd
 import streamlit as st
@@ -36,12 +34,10 @@ from app_utils import (
     highlight_feedback_text,
     load_env_file,
     load_feedback,
-    load_models,
     load_teachers,
     opinion_tags_html,
-    predict_opinions,
     remove_teacher,
-    save_feedback,
+    split_report_sections,
     ui_sentiment_label,
     week_of_month,
 )
@@ -49,12 +45,6 @@ from app_utils import (
 # --- CSS dùng chung (cấu hình trang đặt ở app.py) ---------------------------
 
 apply_app_styles()
-
-
-@st.cache_resource
-def cached_models():
-    """Nạp 2 model một lần cho cả phiên khi giáo viên thêm phản hồi thủ công."""
-    return load_models()
 
 
 try:
@@ -214,15 +204,16 @@ ALL_MONTHS = "Tất cả các tháng"
 ALL_WEEKS = "Tất cả các tuần"
 ALL_SESSIONS = "Tất cả các buổi"
 ALL_TEACHERS = "Tất cả giáo viên"
+ALL_ASPECTS = "Tất cả nhóm"
 st.session_state.setdefault("gv_month", ALL_MONTHS)
 st.session_state.setdefault("gv_week", ALL_WEEKS)
 st.session_state.setdefault("gv_session", ALL_SESSIONS)
+st.session_state.setdefault("gv_aspect", ALL_ASPECTS)
 
 if feedback.empty:
     scoped = feedback
     student_count = 0
     period_text = "Chưa có dữ liệu"
-    meta_text = "Chưa có phản hồi nào"
 else:
     month_options = [ALL_MONTHS] + list(
         feedback.drop_duplicates("_month_label")
@@ -334,6 +325,14 @@ else:
         st.session_state["gv_teacher"] = ALL_TEACHERS
     selected_teacher = st.selectbox("Giáo viên nhận xét", teacher_options, key="gv_teacher")
 
+    # Bộ lọc nhóm ý kiến: giữ các nhóm thường dùng và tự thêm nhóm có trong dữ liệu.
+    aspect_values = set(feedback["aspect"].dropna().astype(str))
+    aspect_values.update(["Giảng viên", "Khối lượng bài tập", "Cơ sở vật chất", "Khác"])
+    aspect_options = [ALL_ASPECTS] + sorted(aspect_values)
+    if st.session_state.get("gv_aspect") not in aspect_options:
+        st.session_state["gv_aspect"] = ALL_ASPECTS
+    selected_aspect = st.selectbox("Thuộc nhóm", aspect_options, key="gv_aspect")
+
     # Áp lần lượt các bộ lọc lên toàn bộ dữ liệu; scoped là các ý đang xem.
     scoped = feedback
     if selected_month != ALL_MONTHS:
@@ -346,24 +345,18 @@ else:
         ]
     if selected_teacher != ALL_TEACHERS:
         scoped = scoped.loc[scoped["_teacher_label"] == selected_teacher]
+    if selected_aspect != ALL_ASPECTS:
+        scoped = scoped.loc[scoped["aspect"] == selected_aspect]
 
     student_count = int(scoped["submission_token"].nunique()) if not scoped.empty else 0
-    latest_text = ""
-    if not scoped.empty and scoped["_local"].notna().any():
-        latest = scoped["_local"].max()
-        latest_text = f" · Cập nhật gần nhất {latest:%d/%m/%Y %H:%M}"
-    meta_text = (
-        f"{student_count} phản hồi · {len(scoped)} ý chính{latest_text}"
-        if not scoped.empty
-        else "Không có dữ liệu trong khoảng thời gian đã chọn"
-    )
     period_text = (
         f"{selected_month} · {selected_week} · {selected_session} · {selected_teacher}"
     )
+    if selected_aspect != ALL_ASPECTS:
+        period_text += f" · Nhóm: {selected_aspect}"
 
 header_slot.markdown(
     '<p class="app-title">Phản hồi lớp học</p>'
-    f'<p class="app-meta">{html.escape(meta_text)}</p>'
     '<div style="height:14px"></div>',
     unsafe_allow_html=True,
 )
@@ -414,60 +407,52 @@ with tab_summary:
         """
         st.markdown(summary_html, unsafe_allow_html=True)
 
-        show_session = selected_session == ALL_SESSIONS
-
         def summary_list(rows: pd.DataFrame, empty_msg: str) -> str:
-            """Danh sách ý kiến của một cột; kèm số buổi khi đang xem nhiều buổi."""
+            """Danh sách ý kiến của một cột, chỉ hiển thị nội dung và nhóm."""
             if rows.empty:
                 return f'<span class="sum-empty">{empty_msg}</span>'
             items = "".join(
-                "<li><span>{}</span><span class=\"sum-meta\">{}"
-                "{}</span></li>".format(
+                "<li><span>{}</span><span class=\"sum-meta\">{}</span></li>".format(
                     html.escape(str(row["opinion_text"])),
                     html.escape(str(row["aspect"])),
-                    f" · {html.escape(str(row['_session_short']))}" if show_session else "",
                 )
                 for _, row in rows.iterrows()
             )
             return f'<ul class="sum-list">{items}</ul>'
 
-        table_html = f"""
-        <div class="summary-table-wrap">
-          <table class="summary-table">
-            <thead><tr>
-              <th>Đánh giá tích cực ({len(pos_rows)})</th>
-              <th>Đánh giá tiêu cực ({len(neg_rows)})</th>
-            </tr></thead>
-            <tbody><tr>
-              <td data-label="Đánh giá tích cực">{summary_list(pos_rows, "Chưa có đánh giá tích cực.")}</td>
-              <td data-label="Đánh giá tiêu cực">{summary_list(neg_rows, "Không có đánh giá tiêu cực.")}</td>
-            </tr></tbody>
-          </table>
-        </div>
-        <p class="hint-text">Ý chưa được phân loại (trung tính) không nằm trong hai cột trên.</p>
-        """
-        st.markdown(table_html, unsafe_allow_html=True)
+        positive_col, negative_col = st.columns(2)
+        with positive_col:
+            with st.container(border=True, gap="small", key="gv_positive_summary"):
+                st.markdown(
+                    f'<p class="summary-column-title summary-positive">Đánh giá tích cực ({len(pos_rows)})</p>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    summary_list(pos_rows, "Chưa có đánh giá tích cực."),
+                    unsafe_allow_html=True,
+                )
+        with negative_col:
+            with st.container(border=True, gap="small", key="gv_negative_summary"):
+                st.markdown(
+                    f'<p class="summary-column-title summary-negative">Đánh giá tiêu cực ({len(neg_rows)})</p>',
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    summary_list(neg_rows, "Không có đánh giá tiêu cực."),
+                    unsafe_allow_html=True,
+                )
 
 # --- Tab Chi tiết: từng phản hồi gốc, tô màu theo ý, kèm bộ lọc riêng --------
 with tab_detail:
     if scoped.empty:
         st.info("Chưa có phản hồi phù hợp với bộ lọc hiện tại.")
     else:
-        filter_col, topic_col = st.columns([3, 1])
-        with filter_col:
-            sentiment_filter = st.segmented_control(
-                "Lọc theo cảm xúc",
-                ["Tất cả", "Tiêu cực", "Tích cực", "Chưa phân loại"],
-                default="Tất cả",
-                key="gv_sentiment_filter",
-            )
-        with topic_col:
-            topic_options = ["Tất cả chủ đề"] + sorted(
-                scoped["aspect"].dropna().unique().tolist()
-            )
-            if st.session_state.get("gv_topic_filter") not in topic_options:
-                st.session_state["gv_topic_filter"] = "Tất cả chủ đề"
-            topic_filter = st.selectbox("Chủ đề", topic_options, key="gv_topic_filter")
+        sentiment_filter = st.segmented_control(
+            "Lọc theo cảm xúc",
+            ["Tất cả", "Tiêu cực", "Tích cực", "Chưa phân loại"],
+            default="Tất cả",
+            key="gv_sentiment_filter",
+        )
 
         wanted_label = None
         if sentiment_filter == "Chưa phân loại":
@@ -475,14 +460,28 @@ with tab_detail:
         elif sentiment_filter in ("Tiêu cực", "Tích cực"):
             wanted_label = sentiment_filter
 
+        # Chuẩn bị dữ liệu xuất CSV; nút tải đặt ở cuối danh sách.
+        export = scoped
+        if wanted_label:
+            export = export.loc[export["_ui_label"] == wanted_label]
+        export_columns = [
+            "created_at",
+            "feedback_text",
+            "opinion_text",
+            "aspect",
+            "sentiment",
+            "sentiment_source",
+            "sentiment_confidence",
+            "topic",
+            "topic_source",
+            "topic_confidence",
+            "session_date",
+            "teacher",
+        ]
         card_index = 0
         for token, submission in scoped.groupby("submission_token", sort=False):
             opinions = submission.to_dict("records")
             if wanted_label and not any(o["_ui_label"] == wanted_label for o in opinions):
-                continue
-            if topic_filter != "Tất cả chủ đề" and not any(
-                o["aspect"] == topic_filter for o in opinions
-            ):
                 continue
             card_index += 1
             first = opinions[0]
@@ -509,33 +508,36 @@ with tab_detail:
               {opinion_tags_html(opinions)}
             </div>
             """
-            st.markdown(card_html, unsafe_allow_html=True)
-            with st.popover(
-                f"Xóa phản hồi #{card_index}",
-                key=f"gv_delete_pop_{token}",
-                width="stretch",
-            ):
-                st.caption(
-                    f"Xóa toàn bộ {len(opinions)} ý của phản hồi #{card_index}? "
-                    "Thao tác này không thể hoàn tác."
-                )
-                if st.button(
-                    "Xác nhận xóa phản hồi",
-                    key=f"gv_delete_feedback_{token}",
-                    type="primary",
+            card_col, delete_col = st.columns([4, 1], vertical_alignment="top")
+            with card_col:
+                st.markdown(card_html, unsafe_allow_html=True)
+            with delete_col:
+                with st.popover(
+                    "Xóa",
+                    key=f"gv_delete_pop_{token}",
                     width="stretch",
                 ):
-                    try:
-                        removed = delete_feedback(str(token))
-                    except OSError as error:
-                        st.error(f"Không xóa được phản hồi: {error}")
-                    else:
-                        st.session_state["gv_notice"] = (
-                            f"Đã xóa phản hồi #{card_index} ({removed} ý)."
-                            if removed
-                            else "Không tìm thấy phản hồi cần xóa."
-                        )
-                        st.rerun()
+                    st.caption(
+                        f"Xóa toàn bộ {len(opinions)} ý của phản hồi #{card_index}? "
+                        "Thao tác này không thể hoàn tác."
+                    )
+                    if st.button(
+                        "Xác nhận xóa phản hồi",
+                        key=f"gv_delete_feedback_{token}",
+                        type="primary",
+                        width="stretch",
+                    ):
+                        try:
+                            removed = delete_feedback(str(token))
+                        except OSError as error:
+                            st.error(f"Không xóa được phản hồi: {error}")
+                        else:
+                            st.session_state["gv_notice"] = (
+                                f"Đã xóa phản hồi #{card_index} ({removed} ý)."
+                                if removed
+                                else "Không tìm thấy phản hồi cần xóa."
+                            )
+                            st.rerun()
 
         if card_index == 0:
             st.markdown(
@@ -543,50 +545,20 @@ with tab_detail:
                 unsafe_allow_html=True,
             )
 
-        st.markdown(
-            '<p class="hint-text">Màu xanh là ý tích cực, màu đỏ là ý tiêu cực, '
-            "gạch đứt là ý chưa rõ. Nhãn dưới mỗi phản hồi cho biết chủ đề và cảm xúc của từng ý.</p>",
-            unsafe_allow_html=True,
-        )
+        with st.container(horizontal=True, horizontal_alignment="right"):
+            st.download_button(
+                "Tải CSV các ý đã lọc",
+                data=export[export_columns].to_csv(index=False).encode("utf-8-sig"),
+                file_name="edufeedback_opinions.csv",
+                mime="text/csv",
+                width="content",
+            )
 
-        # Xuất đúng các ý đang lọc ở tab Chi tiết (không xuất cột nội bộ bắt đầu bằng _).
-        export = scoped
-        if wanted_label:
-            export = export.loc[export["_ui_label"] == wanted_label]
-        if topic_filter != "Tất cả chủ đề":
-            export = export.loc[export["aspect"] == topic_filter]
-        export_columns = [
-            "created_at",
-            "feedback_text",
-            "opinion_text",
-            "aspect",
-            "sentiment",
-            "sentiment_source",
-            "sentiment_confidence",
-            "topic",
-            "topic_source",
-            "topic_confidence",
-            "session_date",
-            "teacher",
-        ]
-        st.download_button(
-            "Tải CSV các ý đã lọc",
-            data=export[export_columns].to_csv(index=False).encode("utf-8-sig"),
-            file_name="edufeedback_opinions.csv",
-            mime="text/csv",
-            width="stretch",
-        )
-        st.caption(
-            "Các con số là kết quả tự động; giáo viên nên đối chiếu nội dung gốc "
-            "(phần được tô màu) trước khi kết luận."
-        )
 
 # --- Tab Báo cáo: gọi Gemini với đúng số liệu của bộ lọc hiện tại ------------
 with tab_report:
     st.markdown(
-        '<p class="section-title">Báo cáo bằng Gemini</p>'
-        '<p class="section-sub">Báo cáo ngắn, dễ hiểu, viết từ đúng số liệu và '
-        f"phản hồi của bộ lọc hiện tại ({html.escape(period_text)}).</p>",
+        '<p class="section-title">Báo cáo bằng Gemini</p>',
         unsafe_allow_html=True,
     )
 
@@ -631,12 +603,15 @@ with tab_report:
         st.info(
             "Chưa có phản hồi phù hợp với bộ lọc hiện tại nên chưa thể tạo báo cáo."
         )
-    if st.button(
-        "Tạo báo cáo bằng Gemini",
-        type="primary",
-        width="stretch",
-        disabled=not api_key or scoped.empty,
-    ):
+    create_col, download_col = st.columns(2, vertical_alignment="bottom")
+    with create_col:
+        create_report_clicked = st.button(
+            "Tạo báo cáo bằng Gemini",
+            type="primary",
+            width="stretch",
+            disabled=not api_key or scoped.empty,
+        )
+    if create_report_clicked:
         try:
             with st.spinner("Gemini đang đọc số liệu và viết báo cáo..."):
                 report = generate_report_text(
@@ -651,6 +626,17 @@ with tab_report:
             }
 
     report_data = st.session_state.get("gv_report")
+    file_stamp = pd.Timestamp.now().strftime("%Y%m%d-%H%M")
+    with download_col:
+        if report_data:
+            st.download_button(
+                "Tải báo cáo (.md)",
+                data=report_data["text"].encode("utf-8"),
+                file_name=f"bao-cao-phan-hoi-{file_stamp}.md",
+                mime="text/markdown",
+                width="stretch",
+            )
+
     if report_data:
         if report_data.get("period") != period_text:
             st.info(
@@ -658,96 +644,29 @@ with tab_report:
                 "khác với bộ lọc hiện tại. Hãy bấm 'Tạo báo cáo bằng Gemini' "
                 "để tạo lại cho đúng khoảng đang chọn."
             )
-        st.markdown(report_data["text"])
-        file_stamp = pd.Timestamp.now().strftime("%Y%m%d-%H%M")
-        st.download_button(
-            "Tải báo cáo (.md)",
-            data=report_data["text"].encode("utf-8"),
-            file_name=f"bao-cao-phan-hoi-{file_stamp}.md",
-            mime="text/markdown",
-            width="stretch",
-        )
+        report_sections = split_report_sections(report_data["text"])
+        if report_sections:
+            for index, (section_title, section_body) in enumerate(report_sections):
+                with st.container(
+                    border=True, gap="small", key=f"gv_report_section_{index}"
+                ):
+                    st.markdown(f"### {section_title}")
+                    if section_body:
+                        st.markdown(section_body)
+        else:
+            st.markdown(report_data["text"])
         st.caption(
             "Báo cáo do Gemini viết từ số liệu của app; giáo viên nên đọc lại "
             "trước khi dùng. File .md có thể chuyển sang Word/PDF chuẩn A4 bằng "
             "skill bao-cao-hoc-tap (make.py) nếu cần nộp bản in."
         )
 
-# --- Tab Quản lý: thêm phản hồi thủ công và quản lý danh sách giáo viên ------
+# --- Tab Quản lý giáo viên ---
 with tab_manage:
-    st.markdown(
-        '<p class="section-title">Thêm phản hồi thủ công</p>'
-        '<p class="section-sub">Dùng khi giáo viên muốn ghi lại phản hồi thu được '
-        "ngoài giao diện học sinh (ví dụ phiếu giấy). Nội dung được tách ý và phân "
-        "loại bằng cùng model với app học sinh rồi lưu vào data/feedback.csv.</p>",
-        unsafe_allow_html=True,
-    )
-    manage_teachers = load_teachers()
-    if not manage_teachers:
-        st.warning(
-            "Chưa có giáo viên nào trong danh sách. Hãy thêm giáo viên ở mục "
-            "'Quản lý giáo viên' bên dưới trước khi thêm phản hồi."
-        )
-    else:
-        if st.session_state.get("gv_add_feedback_teacher") not in manage_teachers:
-            st.session_state.pop("gv_add_feedback_teacher", None)
-        with st.form("gv_add_feedback_form", clear_on_submit=True):
-            added_date = st.date_input(
-                "Ngày học",
-                value=date.today(),
-                min_value=date(2020, 1, 1),
-                max_value=date.today(),
-                key="gv_add_feedback_date",
-                help="Ngày buổi học mà phản hồi này thuộc về.",
-            )
-            added_teacher = st.selectbox(
-                "Giáo viên nhận xét",
-                manage_teachers,
-                key="gv_add_feedback_teacher",
-            )
-            added_text = st.text_area(
-                "Nội dung phản hồi",
-                placeholder=(
-                    "Ví dụ: Giáo viên giảng dễ hiểu nhưng bài tập tuần này hơi nhiều."
-                ),
-                height=140,
-                max_chars=2000,
-                key="gv_add_feedback_text",
-                help="Mô tả một trải nghiệm cụ thể để hệ thống tách ý chính xác hơn.",
-            )
-            add_feedback_clicked = st.form_submit_button(
-                "Lưu phản hồi",
-                type="primary",
-                width="stretch",
-            )
-        if add_feedback_clicked:
-            if not added_text.strip():
-                st.error("Hãy nhập nội dung phản hồi trước khi lưu.")
-            else:
-                try:
-                    models = cached_models()
-                    opinions = predict_opinions(added_text.strip(), models)
-                    save_feedback(
-                        str(uuid.uuid4()),
-                        added_text.strip(),
-                        opinions,
-                        session_date=added_date.isoformat(),
-                        teacher=added_teacher,
-                    )
-                except (FileNotFoundError, ValueError, OSError) as error:
-                    st.error(str(error))
-                else:
-                    st.session_state["gv_notice"] = (
-                        "Đã thêm phản hồi mới cho giáo viên "
-                        f"'{added_teacher}'."
-                    )
-                    st.rerun()
-
     st.markdown(
         '<p class="section-title">Quản lý giáo viên</p>'
         '<p class="section-sub">Danh sách này dùng cho ô chọn giáo viên nhận xét '
-        "ở app học sinh và khi thêm phản hồi thủ công. Xóa giáo viên khỏi danh "
-        "sách không xóa phản hồi cũ của họ.</p>",
+        "ở app học sinh. Xóa giáo viên khỏi danh sách không xóa phản hồi cũ của họ.</p>",
         unsafe_allow_html=True,
     )
     with st.form("gv_add_teacher_form", clear_on_submit=True):
@@ -757,10 +676,11 @@ with tab_manage:
             placeholder="Ví dụ: Cô Nguyễn Thị Lan",
             key="gv_new_teacher_name",
         )
-        add_teacher_clicked = st.form_submit_button(
-            "Thêm giáo viên",
-            width="stretch",
-        )
+        with st.container(horizontal=True, horizontal_alignment="right"):
+            add_teacher_clicked = st.form_submit_button(
+                "Thêm giáo viên",
+                width="content",
+            )
     if add_teacher_clicked:
         try:
             added_name = add_teacher(new_teacher)

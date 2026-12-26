@@ -315,21 +315,20 @@ section[data-testid="stMain"] .block-container{
 .topic-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
 .topic-pill{font-size:12px;padding:2px 8px;border-radius:6px;background:#f3f4f6;color:var(--text);}
 /* Bảng tổng hợp 2 cột */
-.summary-table-wrap{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
-.summary-table{width:100%;border-collapse:collapse;table-layout:fixed;}
-.summary-table th{text-align:left;font-size:13px;font-weight:600;padding:12px 18px;background:#f9fafb;border-bottom:1px solid var(--border);}
-.summary-table th:first-child{color:var(--pos);border-right:1px solid var(--border);}
-.summary-table th:last-child{color:var(--neg);}
-.summary-table td{vertical-align:top;padding:14px 18px;}
-.summary-table td:first-child{border-right:1px solid var(--border);}
-@media (max-width:640px){
-  .summary-table,.summary-table tbody,.summary-table tr,.summary-table td,.summary-table th{display:block;width:100%;}
-  .summary-table thead{display:none;}
-  .summary-table td:first-child{border-right:none;border-bottom:1px solid var(--border);}
-  .summary-table td::before{content:attr(data-label);display:block;font-size:13px;font-weight:600;margin-bottom:10px;}
-  .summary-table td:first-child::before{color:var(--pos);}
-  .summary-table td:last-child::before{color:var(--neg);}
+.summary-column-title{font-size:13px;font-weight:600;margin:0 0 8px;}
+.summary-positive{color:var(--pos);}
+.summary-negative{color:var(--neg);}
+.st-key-gv_positive_summary,
+.st-key-gv_negative_summary{
+  background:#fff;border:1px solid var(--border);border-radius:12px;
+  padding-bottom:30px;
 }
+.st-key-gv_positive_summary .summary-column-title,
+.st-key-gv_negative_summary .summary-column-title{
+  padding:0;background:transparent;border:0;border-radius:0;margin-bottom:12px;
+}
+.st-key-gv_positive_summary .sum-list,
+.st-key-gv_negative_summary .sum-list{margin-bottom:0;}
 .sum-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;}
 .sum-list li{font-size:14px;line-height:1.5;display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--text);}
 .sum-meta{flex-shrink:0;font-size:11px;color:var(--muted);background:#f3f4f6;padding:2px 7px;border-radius:5px;}
@@ -653,17 +652,40 @@ Cấu trúc bắt buộc (dùng đúng các tiêu đề markdown này):
 
 Quy tắc viết:
 - Chỉ dùng số liệu và câu phản hồi được cung cấp trong prompt. Không bịa thêm
-  con số, không bịa thêm phản hồi, không nhắc tới những điều không có trong dữ liệu.
-- Số liệu phải khớp chính xác với dữ liệu được cho (mẫu số và phần trăm). Nêu
-  số liệu trước, rồi mới đưa nhận xét.
-- Mỗi nhận xét quan trọng phải có dẫn chứng nguyên văn ngắn trong dấu “ ” trích
-  từ danh sách phản hồi được cho, rồi mới bình luận một câu ngắn.
-- Câu ngắn, từ ngữ thường ngày, tránh từ hoa mỹ sáo rỗng.
-- Phần "Đề xuất" viết 3-5 việc cụ thể, đánh số, gắn với đúng điểm cần cải thiện.
-- Nếu dữ liệu quá ít để kết luận một điều nào đó, ghi rõ "Chưa đủ dữ liệu để kết luận".
+  con số, phản hồi hoặc nhận định ngoài dữ liệu; số liệu phải chính xác.
+- Tất cả 5 mục phải dùng cùng kiểu danh sách gạch đầu dòng bắt đầu bằng dấu -,
+  không viết đoạn văn dài.
+- "Tóm tắt nhanh": 2-4 bullet, mỗi bullet một ý ngắn; chỉ giữ số liệu khi cần.
+- "Đề xuất cho buổi học tới": 3-5 bullet, mỗi bullet một việc cụ thể, gắn với
+  điểm cần cải thiện.
+- "Điểm tốt cần giữ", "Điểm cần cải thiện" và "Kết luận": viết khách quan,
+  mỗi mục tối đa 3 bullet; mỗi bullet chỉ một ý và một câu ngắn.
+- Không lặp lại số lượng, tỷ lệ phần trăm hoặc giải thích nguyên nhân dài.
+  Chỉ giữ số liệu khi thật sự cần để làm rõ kết luận.
+- Nếu cần dẫn chứng, chỉ trích một cụm ngắn đúng nguyên văn trong dấu “ ”;
+  không thêm bình luận dài sau trích dẫn.
+- "Kết luận": 1-2 bullet, nêu kết luận chung và điểm cần theo dõi.
+- Nếu dữ liệu quá ít để kết luận, ghi rõ "Chưa đủ dữ liệu để kết luận".
 - Không dùng trích dẫn học thuật, không thêm mục tài liệu tham khảo.
-- Toàn bộ báo cáo khoảng 500-800 từ.
+- Toàn bộ báo cáo khoảng 350-550 từ.
 """
+
+
+def split_report_sections(text: str) -> list[tuple[str, str]]:
+    """Tách báo cáo Markdown thành các mục để hiển thị thành thẻ riêng."""
+    matches = list(re.finditer(r"(?m)^##\s+(.+?)\s*$", text))
+    if not matches:
+        return [("Báo cáo", text.strip())] if text.strip() else []
+
+    sections = []
+    prefix = text[: matches[0].start()].strip()
+    if prefix:
+        sections.append(("Báo cáo", prefix))
+    for index, match in enumerate(matches):
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        body = text[match.end() : end].strip()
+        sections.append((match.group(1).strip(), body))
+    return sections
 
 
 def generate_report_text(
