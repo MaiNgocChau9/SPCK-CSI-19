@@ -7,3 +7,5 @@ data/feedback.csv
 .env.local
 .agents/
 slides/
+docs/
+/docs
